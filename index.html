@@ -366,7 +366,7 @@ if(/[?&]forget/.test(location.search)){
 }
 </script>
 <script src="sync.js?v=4"></script>
-<script src="home.js?v=3"></script>
+<script src="home.js?v=4"></script>
 <script>
 function $(id){return document.getElementById(id);}
 function pad2(n){n=String(n);return n.length<2?"0"+n:n;}
@@ -377,7 +377,7 @@ var MON=["January","February","March","April","May","June","July","August","Sept
 var MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 /* data from local scripts (or empty) */
-var APP_VERSION = "2027-01-01-50";
+var APP_VERSION = "2027-01-02-51";
 var PHOTOS = (typeof window.PHOTOS !== "undefined" && window.PHOTOS) ? window.PHOTOS : [];
 var EVENTS = (typeof window.EVENTS !== "undefined" && window.EVENTS) ? window.EVENTS : [];
 
@@ -1349,10 +1349,12 @@ setInterval(function(){renderAgenda();renderMonth();initPalette();},10*60*1000);
   .map path.pb,.map circle.pb{fill:url(#gpb);} .leg .pb,.chip3.pb{background:#2B5C61;background:linear-gradient(160deg,#4F8784,#2B5C61);} .chip3.pb{color:#fff;border-color:transparent;text-shadow:0 1px 2px rgba(0,0,0,.35);}
   .leg{display:flex;justify-content:center;margin:12px 0 0;} .leg span{margin:0 14px;font-size:20px;} .leg i{display:inline-block;width:18px;height:18px;border-radius:9px;margin-right:8px;vertical-align:-2px;} .leg b{font-weight:600;}
   .ctrow{display:flex;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--line,rgba(128,140,155,.25));font-size:22px;} .ctrow b{font-weight:600;}
-  #tmap svg{display:block;width:100%;height:896px;border-radius:16px;background:#9fc4dd;}
-  #tmap .land{fill:var(--card2);} #tmap .hood{fill:none;stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke;} #tmap .trk{fill:none;stroke-width:6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
-  #tmap .bus{fill:none;stroke:#c99a1e;stroke-opacity:.55;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke;} #tmap .sta{fill:#fff;stroke:#333c4a;stroke-width:1.5;vector-effect:non-scaling-stroke;} #tmap .sta.ours{fill:var(--gold);}
-  #tmap text{fill:var(--dim);stroke:var(--card2);paint-order:stroke;stroke-linejoin:round;font-weight:500;} #tmap text.ours{fill:var(--ink);font-weight:600;} #tmap .veh{transition:transform 6s linear;cursor:pointer;} #tmap text.bn{fill:#15202c;stroke:none;font-weight:700;} #tmap .veh.late circle{stroke:#ffb0a0;stroke-dasharray:4 2;}
+  #tmap svg{display:block;width:100%;border-radius:16px;}
+  #tmap .lake{fill:#1b3a52;} #tmap .park{fill:#1f4a35;} #tmap path.loc,#tmap path.maj,#tmap path.hwy,#tmap path.riv,#tmap path.tke,#tmap path.trk,#tmap path.bus{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;} #tmap path.riv{stroke:#1b3a52;} #tmap path.loc{stroke:#313a45;stroke-width:1px;} #tmap path.maj{stroke:#434e5b;stroke-width:1.3px;} #tmap path.maj.cl{stroke-width:2.6px;} #tmap path.hwy{stroke:#6a6250;stroke-width:3px;} #tmap path.hwy.bg{stroke-width:1.4px;} #tmap path.bus{stroke:#d9a520;stroke-opacity:.8;stroke-width:2.2px;} #tmap path.bus.oth{stroke-opacity:.3;stroke-width:1.5px;} #tmap path.tke{stroke:#20262e;stroke-width:10px;} #tmap path.trk{stroke-width:6px;} #tmap path.trk.bg{stroke-width:3px;}
+  #tmap svg{background:#20262e;touch-action:none;cursor:grab;} #tmap svg.day{background:#f1efe9;} #tmap .day .lake{fill:#a9d2e8;} #tmap .day path.riv{stroke:#a9d2e8;} #tmap .day .park{fill:#c6e3bd;} #tmap .day path.loc{stroke:#fff;stroke-width:1.5px;} #tmap .day path.maj{stroke:#fff;stroke-width:2px;} #tmap .day path.maj.cl{stroke-width:4px;} #tmap .day path.hwy{stroke:#f0c987;} #tmap .day path.tke{stroke:#fff;} #tmap .day path.bus{stroke:#c98f00;}
+  #tmap .sta{fill:#fff;stroke:#20262e;stroke-width:1.5px;vector-effect:non-scaling-stroke;} #tmap .sta.ours{fill:#ffd15c;} #tmap text{paint-order:stroke;stroke-linejoin:round;stroke:#20262e;fill:#d5dce5;font-weight:500;} #tmap text.ours{fill:#fff;font-weight:600;} #tmap text.str{fill:#98a4b2;font-weight:400;} #tmap .day text{stroke:#f6f4ef;fill:#33414d;} #tmap .day text.ours{fill:#0f1a22;} #tmap .day text.str{fill:#6b757e;} #tmap text.bn{fill:#15202c;stroke:none;font-weight:700;}
+  #tmap .hm rect{fill:#ffd15c;stroke:#fff;stroke-width:2;} #tmap .hm path{fill:none;stroke:#15202c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;} #tmap .veh{transition:transform 6s linear;cursor:pointer;} #tmap .veh.late circle{stroke:#ffb0a0;stroke-dasharray:4 2;}
+  .tmw{position:relative;} .tmz{position:absolute;right:12px;bottom:12px;} .tmz button{display:block;width:60px;height:60px;margin-top:8px;padding:0;border:0;border-radius:30px;background:rgba(20,26,34,.86);color:#fff;font-size:26px;line-height:58px;text-align:center;font-family:inherit;}
   #tmNote{margin:12px 2px 0;min-height:56px;} .al{padding:12px 0;border-bottom:1px solid var(--line);font-size:19px;line-height:27px;} .alh{display:flex;align-items:center;font-size:21px;margin-bottom:4px;} .alh .vh{margin-right:8px;flex:none;}
   #dt button.sm{height:46px;padding:0 15px;font-size:17px;} .nav.foot{margin-top:12px;margin-bottom:0;} .nav.foot2{margin-top:14px;} #dtPick{min-height:30px;}
   .lv{font-size:16px;color:var(--dim);line-height:20px;} .big .ms{text-align:right;line-height:26px;} .wk{display:flex;align-items:center;justify-content:space-between;} .wk h3{margin-right:auto!important;} .wk span{font-size:18px;color:var(--dim);margin-right:10px;} #dt .wk button{width:48px;height:44px;padding:0;margin-left:8px;font-size:24px;}
@@ -1362,14 +1364,15 @@ setInterval(function(){renderAgenda();renderMonth();initPalette();},10*60*1000);
 </style>
 <script src="places.js?v=2"></script>
 <script src="maps.js?v=1"></script>
-<script src="transit-map.js?v=1"></script>
+<script src="transit-map.js?v=2"></script>
+<script src="vehicles.js?v=1"></script>
 <script src="detail.js?v=10"></script>
 <script src="recipes.js?v=2"></script>
 <script src="hub.js?v=3"></script>
 <script src="food.js?v=1"></script>
 <script src="house.js?v=1"></script>
 <script src="circle.js?v=5"></script>
-<script src="transit-live.js?v=2"></script>
+<script src="transit-live.js?v=3"></script>
 
 <!-- RUN, MARGOT, RUN! (hidden easter egg + game) -->
 <style>

@@ -27,7 +27,7 @@ P.V.food=function(){
       (r.st.length?'<h2 style="margin-bottom:14px">Steps</h2>'+(sc?'<p class="dim sm">Amounts inside the steps are for the original recipe'+(r.serves?", which serves "+r.serves:"")+'.</p>':"")+'<div class="steps">'+r.st.map(function(s){return /^# /.test(s)?'<h3>'+esc(s.slice(2))+'</h3>':'<p>'+esc(s)+'</p>';}).join("")+'</div>':"")+
       '<div style="display:flex;gap:22px;margin-top:20px"><button class="link" data-food="edit">Edit</button><button class="link err" data-del="1">'+(F.sure?"Tap again to delete":"Delete")+'</button></div>';}
   F.v="list";var w=RCP.week(7),t=w[0],tr=t.v&&t.v.r&&HUB.get("recipe:"+t.v.r);
-  return (tr?'<button class="ton" data-open="'+esc(t.v.r)+'">'+pic(tr)+'<span><small>Tonight</small>'+esc(tr.t)+'</span></button>'+weekRows(w.slice(1)):weekRows(w))+
+  return (tr?'<button class="ton" data-open="'+esc(t.v.r)+'">'+pic(tr)+'<span><small>Tonight</small>'+esc(tr.t)+'</span></button>'+'<div class="card list wk">'+weekRows(w.slice(1))+'</div>':'<button class="ask" data-day="'+w[0].k+'"><svg class="ic food" viewBox="0 0 24 24"><path d="M7 3.5v7M4.5 3.5V8a2.5 2.5 0 0 0 5 0V3.5M7 10.5v10M17 20.5v-7M17 13.5c-2.2-.6-3-2.6-3-5.2 0-2.7 1.2-4.8 3-4.8z"/></svg><span><b>What\u2019s for dinner tonight?</b><small>Pick a recipe or type anything</small></span><i class="ar"></i></button><div class="card list wk">'+weekRows(w.slice(t.v?0:1))+'</div>')+
     '<h2 style="margin:36px 0 12px">Recipes</h2><form class="add" id="recF"><input type="text" id="recU" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="1500" placeholder="Paste a recipe link" aria-label="Paste a recipe link" value="'+esc(F.url)+'"><button class="btn tx"'+(F.busy?" disabled":"")+'>'+(F.busy?"Reading\u2026":"Add")+'</button></form>'+(F.msg?'<p class="sm err" role="status">'+esc(F.msg)+'</p>':"")+'<button class="link" data-food="new" style="margin:-6px 0 12px">Write one yourself</button>'+
     (l.length?tiles(l,"open"):'<p class="dim">Find a recipe you like, copy its link and paste it here. The wall shows it with big steps and timers.</p>');};
 function openRec(id){var r=HUB.get("recipe:"+id);if(!r)return;if(!P.foodDeep()||P.tab()!=="food")P.push();F={v:"rec",id:id,n:r.serves||1,msg:"",got:{},url:F.url,busy:F.busy,sure:false};P.open("food");}
@@ -71,6 +71,14 @@ function turnOff(){var s=N.sub;N.on=false;N.sub=null;try{localStorage.removeItem
 /* on opening: pick up where it was, and refresh the sign-up once a week */
 function look(){if(!can()||!saved())return;navigator.serviceWorker.getRegistration().then(function(r){return r&&r.pushManager.getSubscription();}).then(function(s){if(!s){try{localStorage.removeItem(hubName("phonePush"));}catch(e){}return;}N.sub=s;N.on=true;var v=saved();if(v.who!==P.me()||Date.now()-v.at>7*86400000)sendSub();redraw("alerts");})["catch"](function(){});}
 P.who=function(){if(N.on)sendSub();};
+
+/* ---- home on the live map ---- */
+P.M.place=["Home on the map","A marker for your building",function(){var c=HUB.get("cfg:home")||{},q=c.home;
+  return '<div class="card"><p class="sm dim">Paste the spot as two numbers, the way a maps app copies it. It stays in your private notebook and only shows on your own screens.</p><form id="plF"><input type="text" id="plI" autocomplete="off" inputmode="text" maxlength="60" placeholder="41.00000, -87.00000" aria-label="Home location" value="'+(q?esc(q.join(", ")):"")+'"><button class="btn wide" style="margin-top:10px">Save</button></form>'+(q?'<button class="link" data-noplace="1" style="margin-top:6px">Remove the marker</button>':"")+'</div>';}];
+document.addEventListener("submit",function(e){if(e.target.id!=="plF")return;e.preventDefault();var m=/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/.exec($("plI").value),c=HUB.get("cfg:home");
+  if(!m||Math.abs(+m[1]-41.85)>0.6||Math.abs(+m[2]+87.7)>0.6){P.toast("That doesn\u2019t look like a spot in Chicago");return;}if(!c){P.toast("Still loading. Try again in a moment.");return;}
+  c=JSON.parse(JSON.stringify(c));c.home=[+m[1],+m[2]];P.put("cfg:home",c);$("plI").blur();P.toast("Home is on the map");P.draw();});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-noplace]"),c=HUB.get("cfg:home");if(!b||!c)return;c=JSON.parse(JSON.stringify(c));delete c.home;P.put("cfg:home",c);P.toast("Marker removed");P.draw();});
 
 /* ---- calendars and album ---- */
 P.M.feeds=["Calendars and photos","Which calendars and album the wall shows",function(){

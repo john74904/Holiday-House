@@ -17,6 +17,7 @@ function send(o,said){E.busy=true;E.err="";P.draw();var me=E;HUB.ask({cal:o},fun
 function usd(c){var s=(Math.abs(c)/100).toFixed(2);return "$"+(c%100?s:s.slice(0,-3)).replace(/\B(?=(\d{3})+(?!\d))/g,",");}
 function bal(){var b=M.d.bal,me=P.me(),o=me==="J"?"Q":"J";if(Math.abs(b)<1)return "You\u2019re even";return (b>0)===(me==="J")?o+" owes you "+usd(b):"You owe "+o+" "+usd(b);}
 P.moneyOn=function(){return !!M.d;};
+P.moneyTile=function(ico){return M.d?'<button class="tile" data-go="money">'+ico("money")+'<b></b><strong>Splitwise</strong><span>'+bal()+'</span></button>':"";};
 P.moneyRow=function(){return M.d?'<button class="sum" data-go="money"><b>Splitwise</b><span>'+bal()+'</span><i class="ar"></i></button>':"";};
 function pull(now){if(M.busy||!HUB.on||(!now&&Date.now()-M.at<10*60000))return;M.busy=true;HUB.ask({split:{}},function(s,d){M.busy=false;M.at=Date.now();if(s===200){M.d=d.split;M.err="";}else if(s!==404)M.err=s?d.error:"Couldn\u2019t reach the server.";P.soon();});}
 function blank(t){return {t:t||"",a:"",by:P.me(),id:HUB.id()+"x",busy:false,err:""};}
