@@ -1,6 +1,6 @@
 /* The phone page: lists, settings and moving between screens. */
 (function(){
-var $=function(i){return document.getElementById(i);},tab="home",me=get("phoneMe")||"J",cat="states",who=me,find="",page="",depth=0,shownH=null,until="6",drafts={},TT={home:"Our wall",lists:"Lists",food:"Food",travel:"Travel",more:"More"},lst="groc:",sub="",
+var $=function(i){return document.getElementById(i);},tab="home",me=get("phoneMe")||"J",cat="states",who=me,find="",page="",depth=0,shownH=null,until="6",drafts={},TT={home:"The Wall",lists:"Lists",food:"Food",travel:"Travel",more:"More"},lst="groc:",sub="",
   CATS=[["states","States"],["countries","Countries"],["parks","Parks"],["continents","Continents"]],TOT={states:50,countries:195,parks:65,continents:7};
 function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function keep(k,v){try{localStorage.setItem(k,v);}catch(e){}}

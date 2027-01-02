@@ -50,7 +50,7 @@ function hrs(key,i,v){var o="",h;for(h=0;h<24;h+=0.5){if(h%1&&key==="quiet")cont
 function span(l,key,v){return '<div class="set"><span class="l">'+l+'</span><span class="times">'+hrs(key,0,v[0])+'<span class="dim">to</span>'+hrs(key,1,v[1])+'</span></div>';}
 P.M.alerts=["Notifications","What this phone hears about",function(){
   var p=prefs(),ios=/iPhone|iPad/.test(navigator.userAgent);
-  if(!can())return '<div class="card">'+(ios&&!home()?'<p>On an iPhone, notifications only work from the Home Screen.</p><ol class="sm"><li>In Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Open <b>Our wall</b> from there. It asks for the passcode once more.</li><li>Come back to this page and turn notifications on.</li></ol>':'<p style="margin:0">This browser can\u2019t receive notifications.</p>')+'</div>';
+  if(!can())return '<div class="card">'+(ios&&!home()?'<p>On an iPhone, notifications only work from the Home Screen.</p><ol class="sm"><li>In Safari, tap Share, then <b>Add to Home Screen</b>.</li><li>Open <b>The Wall</b> from there. It asks for the passcode once more.</li><li>Come back to this page and turn notifications on.</li></ol>':'<p style="margin:0">This browser can\u2019t receive notifications.</p>')+'</div>';
   var on=N.on;
   return '<div class="card" style="padding-top:4px;padding-bottom:4px"><div class="set"><span class="l">Notifications on this phone</span>'+sw(on,'data-push="1"'+(N.busy?" disabled":""),"Notifications on this phone")+'</div></div>'+(N.msg?'<p class="err sm" role="alert">'+esc(N.msg)+'</p>':"")+
     (on?'<div class="card" style="padding-top:4px;padding-bottom:4px">'+KINDS.map(function(x){return '<div class="set"><span class="l">'+x[1]+'</span>'+sw(p[x[0]],'data-kind="'+x[0]+'"',x[1])+'</div>';}).join("")+'</div>'+
