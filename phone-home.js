@@ -55,27 +55,45 @@ function tintOf(im){try{
 
 /* ---- the photo: last time's shows at once, a new one is chosen each visit ---- */
 var heroEl=null,heroDone=false,heroAt=0;
-function putHero(src,pos){var im=new Image();im.alt="";im.style.objectPosition=pos||"50% 30%";im.onload=function(){im.className="in";};im.src=src;heroEl=im;place();}
-function place(){if(window.PH&&PH.drawn&&$("band"))try{band();}catch(e){}var h=$("hero");if(h&&heroEl&&heroEl.parentNode!==h){h.innerHTML="";h.appendChild(heroEl);}}
+var heroTall=0;
+function putHero(src,pos){pos=String(pos||"50% 30%").split("|");heroTall=Math.min(900,+pos[1]||0);var im=new Image();im.alt="";im.style.objectPosition=pos[0];im.onload=function(){im.className="in";};im.src=src;heroEl=im;place();}
+function place(){if(window.PH&&PH.drawn&&$("band"))try{band();}catch(e){}var h=$("hero");if(h&&heroEl&&heroEl.parentNode!==h){h.innerHTML="";h.appendChild(heroEl);}if(h&&heroEl){var s=h.parentNode;s.classList.toggle("tall",!!heroTall);s.style.height=heroTall?heroTall+96+"px":"";}}
 function safe(u){return /^https:\/\/[^"'<>\\\s]+$/.test(u||"")?u:"";}
-try{var last=JSON.parse(localStorage.getItem(hubName("phoneHero"))||"null");if(last&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(last.d)){tint=last.t;putHero(last.d,last.p);}}catch(e){}
+try{var last=JSON.parse(localStorage.getItem(hubName("phoneHero"))||"null");if(last&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(last.d)){tint=last.t;strip=last.b||null;putHero(last.d,last.p);}}catch(e){}
 paint();
 /* which part to show: faces first, above the words that sit on the picture */
-function frame(im){return new Promise(function(done){
-  function go(s){var W=Math.min(620,innerWidth),H=Math.max(330,Math.min(innerHeight*.5,430)),r=im.naturalWidth/im.naturalHeight,w=Math.max(W,H*r),h=w/r;
+/* the short strip behind the other tabs' titles: sharp only when the people in it fit above the words */
+var strip=null;
+function stripFor(s,r){var W=Math.min(620,innerWidth),H=190,w=Math.max(W,H*r),h=w/r;if(!s||(s.y1-s.y0)*h>92)return {soft:1,pos:"50% 30%"};
+  function ax(c,size,box,mid){var sp=size-box;return sp<1?50:Math.round(Math.max(0,Math.min(sp,c*size-box*mid))/sp*1000)/10;}
+  return {soft:0,pos:ax((s.x0+s.x1)/2,w,W,.62)+"% "+ax((s.y0+s.y1)/2,h,H,.42)+"%"};}
+/* an upright photo of someone close up usually has more going on below the face (a dog in a lap, say):
+   the picture gets its full height and the words move underneath it. "set" is a box chosen by hand. */
+function frame(im,set){return new Promise(function(done){
+  function go(s){var r=im.naturalWidth/im.naturalHeight,W=Math.min(620,innerWidth),H=Math.max(330,Math.min(innerHeight*.58,500)),full=W/r,tall=0,top,w,h;
+    strip=stripFor(s,r);
+    if(s&&r<.95&&full>H*.8&&(set?(s.y1-s.y0)*Math.max(full,H)>H-150||s.y1*full>H-150:s.face&&s.y1-s.y0>.2)){
+      top=Math.max(0,Math.min(s.y0-.05,1-Math.min(1,(H-90)/full)));tall=Math.round(Math.min((1-top)*full,innerHeight*.66));
+      if(set&&(s.y1-top)*full>tall)top=Math.min(s.y0,s.y1-tall/full);
+      done([50,full-tall<1?0:Math.round(Math.max(0,Math.min(1,top*full/(full-tall)))*1000)/10].join("% ")+"%|"+tall);return;}
+    w=Math.max(W,H*r);h=w/r;
     function ax(c,size,box,mid){var sp=size-box;return sp<1?50:Math.round(Math.max(0,Math.min(sp,c*size-box*mid))/sp*1000)/10;}
     var y=s?(s.y0+s.y1)/2:.38,pos=ax(s?(s.x0+s.x1)/2:.5,w,W,.5)+"% "+ax(y,h,H,.36)+"%";
     if(s&&s.y0*h<(parseFloat(pos.split(" ")[1])/100*(h-H)))pos=pos.split(" ")[0]+" "+(h-H<1?50:Math.max(0,(s.y0-.04)*h/(h-H)*100))+"%";done(pos);}
+  if(set){go({x0:set[0],y0:set[1],x1:set[2],y1:set[3]});return;}
   var t=setTimeout(function(){go(null);},5000);
   function find(){subjectOf(im).then(function(s){clearTimeout(t);go(s);},function(){clearTimeout(t);go(null);});}
   if(window.subjectOf)find();else{var e=document.createElement("script");e.src="faces.js?v=2";e.onload=find;e.onerror=function(){clearTimeout(t);go(null);};document.body.appendChild(e);}});}
-function hero(){
-  var l=(FEED.pics.d&&FEED.pics.d.photos||[]).filter(function(p){return safe(p.url);});if(!l.length||heroDone)return;heroDone=true;
+/* what was chosen to stay in view for a photo, if anything: shared with the wall through the notebook */
+function tag(u){var k=String(u).split("?")[0],a=7,i;for(i=0;i<k.length;i++)a=(a*33+k.charCodeAt(i))%4294967291;return a.toString(36);}
+function picked(u){var v=HUB.get("focus:"+tag(u));return Array.isArray(v)&&v.length===4&&v.every(function(n){return typeof n==="number"&&n>=0&&n<=1;})&&v[2]>v[0]&&v[3]>v[1]?v:null;}
+function hero(want){
+  var l=(FEED.pics.d&&FEED.pics.d.photos||[]).filter(function(p){return safe(p.url);});if(want)l=l.filter(function(p){return tag(p.url)===want;});if(!l.length||(heroDone&&!want))return;heroDone=true;
   var t=ymd(new Date()).slice(5),same=l.filter(function(p){return (p.date||"").slice(5)===t;}),pick=(same.length?same:l)[Math.floor(Math.random()*(same.length||l.length))];
   fetch(pick.url).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im);};im.onerror=no;im.src=URL.createObjectURL(b);});}).then(function(im){
-    return frame(im).then(function(pos){var k=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
-      tint=tintOf(c);paint();var d=c.toDataURL("image/jpeg",.8);putHero(d,pos);if(HUB.on)try{localStorage.setItem(hubName("phoneHero"),JSON.stringify({d:d,t:tint,p:pos}));}catch(e){}});})["catch"](function(){heroDone=false;});}
-function band(){var b=$("band"),on=!$("app").hidden&&P.tab()!=="home"&&!$("ttl").hidden&&heroEl;document.body.classList.toggle("bnd",!!on);if(on&&b.getAttribute("data-s")!==heroEl.src.slice(-40)){b.setAttribute("data-s",heroEl.src.slice(-40));b.style.backgroundImage='url("'+heroEl.src+'")';b.style.backgroundPosition=heroEl.style.objectPosition||"50% 30%";}}
+    return frame(im,picked(pick.url)).then(function(pos){var k=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
+      tint=tintOf(c);paint();var d=c.toDataURL("image/jpeg",.8);putHero(d,pos);if(HUB.on)try{localStorage.setItem(hubName("phoneHero"),JSON.stringify({d:d,t:tint,p:pos,b:strip}));}catch(e){}});})["catch"](function(){heroDone=false;});}
+function band(){var b=$("band"),on=!$("app").hidden&&P.tab()!=="home"&&!$("ttl").hidden&&heroEl;document.body.classList.toggle("bnd",!!on);if(on&&b.getAttribute("data-s")!==heroEl.src.slice(-40)){b.setAttribute("data-s",heroEl.src.slice(-40));b.style.backgroundImage='url("'+heroEl.src+'")';b.style.backgroundPosition=strip?strip.pos:"50% 30%";b.className=strip&&!strip.soft?"":"soft";}}
 P.drawn=function(){document.body.className=P.tab()==="home"&&!P.page()?"hm":"";place();band();scrolled();};
 /* once the page moves, the clock at the top gets something solid behind it */
 function scrolled(){document.body.classList.toggle("scr",window.pageYOffset>(document.body.classList.contains("hm")?230:document.body.classList.contains("bnd")?60:8));}
@@ -100,7 +118,7 @@ var LC={Red:"#cf2e38",Brn:"#86572a",P:"#7a4fb5"},LN={Red:"Red",Brn:"Brown",P:"Pu
 window.trainSvg=function(l,w){return '<svg class="vh" width="'+w+'" height="'+Math.round(w/2)+'" viewBox="0 0 54 27"><path d="M7 1H43C49 1 52 8 53 15V20Q53 23 50 23H4Q1 23 1 20V7Q1 1 7 1Z" fill="'+(LC[l]||"#5f6f86")+'"/><path d="M5 4H12V8H5ZM15 4H22V8H15ZM25 4H32V8H25ZM35 4H43L46 8H35Z" fill="#fff" opacity=".85"/><circle cx="12" cy="24" r="2.600" fill="#8d99b5"/><circle cx="42" cy="24" r="2.600" fill="#8d99b5"/><text x="25" y="19.500" text-anchor="middle" font-size="11.500" fill="#fff">'+esc(LN[l]||l)+'</text></svg>';};
 window.busSvg=function(r,w){return '<svg class="vh" width="'+w+'" height="'+Math.round(w*27/46)+'" viewBox="0 0 46 27"><path d="M4 1H42Q45 1 45 4V23H1V4Q1 1 4 1Z" fill="#F7C23C"/><path d="M4 3.500H11V7.500H4ZM13 3.500H20V7.500H13ZM22 3.500H29V7.500H22ZM31 3.500H42V12H35V7.500H31Z" fill="#1a2036" opacity=".75"/><circle cx="8" cy="23.500" r="2.700" fill="#1a2036" stroke="#8d99b5" stroke-width="1.500"/><circle cx="38" cy="23.500" r="2.700" fill="#1a2036" stroke="#8d99b5" stroke-width="1.500"/><text x="21" y="19.500" text-anchor="middle" font-size="12.500" fill="#15202c">'+esc(r)+'</text></svg>';};
 function mins(s){var m=/(\d{4})-?(\d\d)-?(\d\d)[ T]+(\d\d):(\d\d)(?::(\d\d))?/.exec(s||"");return m?Math.round((new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))-Date.now())/60000):null;}
-function walks(){return HUB.get("walk:all")||{};}
+function walks(){var w=HUB.get("walk:all")||{};return window.WALK?WALK.all(w):w;}
 function say(l){return l.replace(" \u2193",", south").replace(" \u2191",", north");}
 function rides(){if(!transitData)return [];var g={},o=[],at={};CONFIG.transit.buses.forEach(function(b){at[b.stpid]=say(b.label);});
   (transitData.trains||[]).map(function(t){return {k:t.sta+t.line+t.dest,w:"t"+t.sta,stop:t.sta,train:1,t:t};}).concat((transitData.buses||[]).map(function(b){return {k:b.stpid+b.rt+b.dest,w:"b"+b.stpid,stop:at[b.stpid]||b.stop,t:b};})).forEach(function(x){var m=mins(x.t.arr);if(m===null||m<0)return;if(!g[x.k]){g[x.k]=x;x.m=[];x.walk=+walks()[x.w]||0;o.push(x);}g[x.k].m.push(m);});
@@ -113,11 +131,11 @@ function trains(){var r=rides(),o='<h1>Trains and buses</h1><div class="seg"><bu
   if(S.map)return o+(window.TMAP?transitMap.html():'<p class="dim">Loading the map\u2026</p>');
   if(!transitData)return o+'<p class="dim">'+(FEED.cta.bad?"CTA isn\u2019t answering. Trying again shortly.":"Checking CTA\u2026")+'</p>';
   o+=(window.urgentAlerts?urgentAlerts():[]).map(function(a){return alert1(a,true);}).join("");
-  function stop(name,w){var l=r.filter(function(x){return x.w===w;}),k=+walks()[w]||0;if(!l.length&&w.charAt(0)==="b")return "";
-    return '<div class="stl"><h3>'+esc(name)+'</h3><span class="dim sm">'+(k?k+" min walk":"Walk not set")+'</span><button class="rm" data-walk="'+w+'|-1" aria-label="Shorter walk">\u2212</button><button class="rm" data-walk="'+w+'|1" aria-label="Longer walk">+</button></div>'+(l.length?l.map(function(x){return ride(x,4);}).join(""):'<p class="dim">No trains due</p>');}
+  function stop(name,w){var l=r.filter(function(x){return x.w===w;}),k=window.WALK?WALK.say(w,(HUB.get("walk:all")||{})[w]):"";if(!l.length&&w.charAt(0)==="b")return "";
+    return '<div class="stl"><h3>'+esc(name)+'</h3>'+(k?'<span class="dim sm">'+esc(k)+'</span>':"")+'</div>'+(l.length?l.map(function(x){return ride(x,4);}).join(""):'<p class="dim">No trains due</p>');}
   CONFIG.transit.trains.forEach(function(t){o+=stop(t.name,"t"+t.name);});CONFIG.transit.buses.forEach(function(b){o+=stop(say(b.label),"b"+b.stpid);});
   var rest=(window.ALERTS||[]).filter(function(a){return urgentAlerts().indexOf(a)<0;});
-  return o+'<p class="dim sm" style="margin-top:18px">Set your walk to a stop, and the ones you can\u2019t catch turn grey. The wall uses the same times.</p>'+(rest.length?'<h2>Other notices</h2>'+rest.map(function(a){return alert1(a,true);}).join(""):"");}
+  return o+'<p class="dim sm" style="margin-top:18px">'+(CONFIG.home?"Arrivals you can\u2019t catch on foot turn grey.":"Add your home under More, and the ones you can\u2019t catch on foot turn grey.")+'</p>'+(rest.length?'<h2>Other notices</h2>'+rest.map(function(a){return alert1(a,true);}).join(""):"");}
 function mapOn(){S.map=true;if(!window.TMAP){var e=document.createElement("script");e.src="transit-map.js?v=3";e.onload=function(){if(S.map&&P.page()==="trains"){P.draw();transitMap.start();}};e.onerror=function(){S.map=false;P.toast("Couldn\u2019t load the map");P.draw();};document.body.appendChild(e);P.draw();}else{P.draw();transitMap.start();}}
 function mapOff(){if(S.map&&window.TMAP)transitMap.stop();S.map=false;}
 
@@ -142,14 +160,27 @@ function wedding(){if(!CONFIG.wed)return "";var d=left(),w=CONFIG.wed,W=new Date
     (r&&r.replies?'<h2>Early replies</h2><div class="facts"><div><small>Planning on it</small>'+r.yes+'</div><div><small>Hoping to</small>'+r.hope+'</div><div><small>Probably can\u2019t</small>'+r.no+'</div></div>':"")+'<h2>Coming up</h2>'+[300,250,200,150,100,75,50,30,14,7,1].filter(function(x){return x<d;}).slice(0,5).map(function(x){var q=new Date(W.getFullYear(),W.getMonth(),W.getDate()-x);return '<div class="ev"><span>'+pl(x,"day")+' to go</span><span class="dim" style="text-align:right">'+MN[q.getMonth()]+" "+q.getDate()+'</span></div>';}).join("");}
 
 /* ---- photos, full screen: swipe through ---- */
-function album(){var d=FEED.pics.d||{},l=(d.photos||[]).filter(function(p){return safe(p.url);}).map(function(p){return {d:p.date||"",h:'<img src="'+esc(p.url)+'" alt="" loading="lazy">'};});
+function album(){var d=FEED.pics.d||{},l=(d.photos||[]).filter(function(p){return safe(p.url);}).map(function(p){return {d:p.date||"",h:'<img src="'+esc(p.url)+'" alt="" loading="lazy">',u:p.url};});
   (d.videos||[]).forEach(function(v){var f=(v.files||[]).filter(function(f){return safe(f.url)&&Math.min(f.w,f.h)<=720;}).sort(function(a,b){return b.size-a.size;})[0];if(f)l.push({d:v.date||"",h:'<video src="'+esc(f.url)+'"'+(safe(v.poster)?' poster="'+esc(v.poster)+'"':"")+' controls playsinline preload="none"></video>'});});
   return l.sort(function(a,b){return b.d.localeCompare(a.d);});}
 function photos(){if(Date.now()-FEED.pics.at>13*60000&&!S.wait){S.wait=1;FEED.pics.at=0;FEED.pics.go(true);P.toast("Getting your album\u2026");var n=0,t=setInterval(function(){if(!FEED.pics.busy||++n>100){clearInterval(t);S.wait=0;if(!FEED.pics.bad)photos();else P.toast("Couldn\u2019t load the album");}},200);return;}
-  if(S.wait)return;var l=album();if(!l.length)return;P.push();var e=document.createElement("div");e.id="lb";e.setAttribute("aria-label","Photos");e.tabIndex=0;e.innerHTML=l.map(function(p){var d=/^\d{4}-\d\d-\d\d$/.test(p.d)?dateOf(p.d):null;return '<figure>'+p.h+(d?'<figcaption>'+MN[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+'</figcaption>':"")+'</figure>';}).join("");
+  if(S.wait)return;var l=album();if(!l.length)return;P.push();var e=document.createElement("div");e.id="lb";e.setAttribute("aria-label","Photos");e.tabIndex=0;e.innerHTML=l.map(function(p){var d=/^\d{4}-\d\d-\d\d$/.test(p.d)?dateOf(p.d):null;return '<figure>'+p.h+(d?'<figcaption>'+MN[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+'</figcaption>':"")+(p.u?'<button class="frb" data-frame="'+tag(p.u)+'">Framing</button>':"")+'</figure>';}).join("");
   var x=document.createElement("button");x.id="lbx";x.textContent="\u00d7";x.setAttribute("aria-label","Close photos");x.setAttribute("data-back","1");document.body.appendChild(e);document.body.appendChild(x);document.body.style.overflow="hidden";
   e.addEventListener("scroll",function(){[].forEach.call(e.querySelectorAll("video"),function(v){if(!v.paused&&Math.abs(v.getBoundingClientRect().left)>40)v.pause();});},{passive:true});}
-P.shut=function(){if(P.page()==="event"){P.page("calendar");return true;}var e=$("lb");if(e){e.remove();$("lbx").remove();document.body.style.overflow="";return true;}mapOff();return false;};
+P.shut=function(){if(P.page()==="event"){P.page("calendar");return true;}var e=$("lb");if(e){frameClose();e.remove();$("lbx").remove();document.body.style.overflow="";return true;}mapOff();return false;};
+
+/* choose what stays in view: tap each face, pets too. The box around the taps goes in the notebook, for the wall as well */
+var FR=null;
+function frameOpen(b){frameClose();var f=b.closest("figure"),im=f.querySelector("img");if(!im.naturalWidth){P.toast("Still loading that photo");return;}
+  FR={f:f,im:im,tag:b.getAttribute("data-frame"),pts:[]};f.classList.add("fr");f.parentNode.style.overflowX="hidden";
+  var d=document.createElement("div");d.className="frp";d.innerHTML='<p>Tap each face that should stay in view, pets too.</p><div><button class="btn" data-frs="1" disabled>Save</button><button class="chip" data-frx="1">Cancel</button>'+(HUB.get("focus:"+FR.tag)?'<button class="chip" data-fra="1">Automatic</button>':"")+'</div>';f.appendChild(d);}
+function frameClose(){if(!FR)return;var f=FR.f;f.classList.remove("fr");if(f.parentNode)f.parentNode.style.overflowX="";[].forEach.call(f.querySelectorAll(".frp,.frd"),function(x){x.remove();});FR=null;}
+function frameTap(e){var r=FR.im.getBoundingClientRect(),q=FR.im.naturalWidth/FR.im.naturalHeight,w=Math.min(r.width,r.height*q),h=w/q,x=(e.clientX-r.left-(r.width-w)/2)/w,y=(e.clientY-r.top-(r.height-h)/2)/h;
+  if(x<0||x>1||y<0||y>1||FR.pts.length>11)return;FR.pts.push([x,y]);var d=document.createElement("i");d.className="frd";d.style.left=e.clientX-FR.f.getBoundingClientRect().left+"px";d.style.top=e.clientY-FR.f.getBoundingClientRect().top+"px";FR.f.appendChild(d);FR.f.querySelector("[data-frs]").disabled=false;}
+function frameSave(){var q=FR.im.naturalWidth/FR.im.naturalHeight,px=q<1?.14:.09,py=px*q*1.15,b=[1,1,0,0],o={};FR.pts.forEach(function(p){b=[Math.min(b[0],p[0]-px),Math.min(b[1],p[1]-py*1.9),Math.max(b[2],p[0]+px),Math.max(b[3],p[1]+py)];});
+  P.put("focus:"+FR.tag,b.map(function(n){return Math.round(Math.max(0,Math.min(1,n))*1000)/1000;}));var g=FR.tag;frameClose();hero(g);P.toast("Saved. The wall will use it too.");}
+document.addEventListener("click",function(e){var t=e.target,b=t.closest&&t.closest("[data-frame]");if(b){frameOpen(b);return;}if(!FR)return;
+  if(t.closest("[data-frs]"))frameSave();else if(t.closest("[data-frx]"))frameClose();else if(t.closest("[data-fra]")){var g=FR.tag;P.put("focus:"+g,null);frameClose();hero(g);P.toast("Back to automatic");}else if(t===FR.im)frameTap(e);});
 
 /* ---- home ---- */
 /* ---- messages: what we send lands on the wall with a flourish, and replies from the wall come back here ---- */
@@ -223,7 +254,6 @@ document.addEventListener("click",function(e){var b=e.target.closest("button");i
   else if(a("send")){x=(P.drafts.note||"").replace(/^\s+|\s+$/g,"");if(!x){$("note").focus();return;}P.drafts.note="";P.send(x);P.draw();$("note").value="";toEnd();}
   else if((x=a("tmap"))){if(x==="1")mapOn();else{mapOff();P.draw();}}
   else if((x=a("mv"))){transitMap.view(x);[].forEach.call(document.querySelectorAll("[data-mv]"),function(q){q.className=q.getAttribute("data-mv")===x?"on":"";});}
-  else if((x=a("walk"))){x=x.split("|");o=JSON.parse(JSON.stringify(walks()));o[x[0]]=Math.max(0,Math.min(45,(+o[x[0]]||0)+(+x[1])));HUB.put({"walk:all":o});}
   else if((x=a("mon"))){S.mon+=+x;S.day=null;P.draw();}
   else if((x=a("day1"))){S.day=S.day===x?null:x;P.draw();}
   else if(a("tab")){mapOff();setTimeout(look,0);}});

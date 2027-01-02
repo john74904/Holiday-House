@@ -35,14 +35,14 @@ transit:{title:"Trains and buses",live:1,draw:function(){
   if(st.tmap)return tabs+transitMap.html()+alertsHtml();
   if(!transitData)return tabs+'<p class="dim">Still connecting to CTA.</p>';
   function row(svg,r){var ok=r.all.filter(function(m){return m>=r.walk;}),miss=r.all.filter(function(m){return m<r.walk;}),l=miss.slice(-1).concat(ok).slice(0,4),go=r.walk&&ok.length?ok[0]-r.walk:null;
-    return '<div class="big">'+svg+'<span class="to">'+esc(r.e.dest)+'</span><span class="ms">'+minsHtml(l,true,r.walk)+(go===null?"":'<div class="lv">'+(go<=0?"leave now":"leave in "+go+" min")+'</div>')+'</span></div>';}
-  function head(name,k){var w=walks()[k]||0;return '<div class="wk">'+h3(esc(name))+'<span>'+(w?w+" min walk":"Walk not set")+'</span><button data-walk="'+k+'|-1">\u2212</button><button data-walk="'+k+'|1">+</button></div>';}
+    return '<div class="big">'+svg+'<span class="to">'+esc(r.e.dest)+'</span><span class="ms">'+(goSoon(r.all,r.walk)?'<span class="trtimes soon">'+minsHtml(l,true,r.walk)+'</span>':minsHtml(l,true,r.walk))+(go===null?"":'<div class="lv">'+(go<=0?"leave now":"leave in "+go+" min")+'</div>')+'</span></div>';}
+  function head(name,k){var s=window.WALK?WALK.say(k,walks()[k]):"";return '<div class="wk">'+h3(esc(name))+(s?'<span>'+esc(s)+'</span>':"")+'</div>';}
   var out=tabs+(window.alertsHtml?alertsHtml():""),T=transitData.trains||[],B=transitData.buses||[],tk=function(e){return e.sta+"|"+e.line+"|"+e.dest;},bk=function(e){return e.stpid+"|"+e.rt+"|"+e.dest;};
   CONFIG.transit.trains.forEach(function(s){var g=trGroup(T.filter(function(e){return e.sta===s.name;}),tk);
     out+=head(s.name,"t"+s.name)+(g.length?g.map(function(r){return row(trainSvg(r.e.line,72),r);}).join(""):'<p class="dim">No trains due</p>');});
   CONFIG.transit.buses.forEach(function(s){var g=trGroup(B.filter(function(e){return (""+e.stpid)===(""+s.stpid);}),bk);
     if(g.length)out+=head(s.label,"b"+s.stpid)+g.map(function(r){return row(busSvg(r.e.rt,62),r);}).join("");});
-  return out+'<p class="dim">Set how long each walk takes, and arrivals you can\u2019t catch turn grey.</p>';}},
+  return out+'<p class="dim">Arrivals you can\u2019t catch on foot turn grey.</p>';}},
 
 wedding:{title:"Our wedding",draw:function(){
   var w=new Date(CONFIG.weddingY,CONFIG.weddingM-1,CONFIG.weddingD),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),d=Math.round((w-t)/86400000);
@@ -86,7 +86,8 @@ travel:{title:"Places we\u2019ve been",draw:function(){
     if(ex.length)out+=h3("Also count")+'<p class="dim">They run themselves or are officially called countries, but aren\u2019t among the usual 195.</p>'+chips(ex,false);}
   return out+(st.edit?"":contRows());}}
 };
-function head(n){return '<div class="nav">'+CONFIG.people.concat("*").map(function(p){return '<button data-who="'+esc(p)+'" class="'+(p===st.who?"on":"")+'">'+(p==="*"?"Combined":esc(p))+'</button>';}).join("")+'<span class="tsum"><b>'+n+'</b> of '+(st.cat==="countries"&&RC[st.reg]?contTotal(RC[st.reg]):CONFIG.totals[st.cat])+'</span><i></i>'+
+function ring(n,t){var c=144.5;return '<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="23"/>'+(n?'<circle cx="28" cy="28" r="23" stroke-dasharray="'+Math.min(c,c*n/t).toFixed(1)+' '+c+'"/>':"")+'</svg>';}
+function head(n){var tot=st.cat==="countries"&&RC[st.reg]?contTotal(RC[st.reg]):CONFIG.totals[st.cat];return '<div class="nav">'+CONFIG.people.concat("*").map(function(p){return '<button data-who="'+esc(p)+'" class="'+(p===st.who?"on":"")+'">'+(p==="*"?"Combined":esc(p))+'</button>';}).join("")+'<span class="tsum">'+ring(n,tot)+'<b>'+n+'</b> of '+tot+'</span><i></i>'+
   CATS.map(function(c){return '<button data-cat="'+c[0]+'" class="'+(c[0]===st.cat?"on":"")+'">'+c[1]+'</button>';}).join("")+'</div>';}
 function regions(){return '<div class="nav foot">'+(st.cat==="countries"?REG.map(function(r){return '<button data-reg="'+r[0]+'" class="sm '+(r[0]===st.reg?"on":"")+'">'+r[0]+'</button>';}).join(""):"")+'</div>';}
 function chips(l,cls){return '<div class="chips">'+l.map(function(x){return '<div class="chip3 '+(cls===true?"on":cls||"")+'" data-place="'+at(x)+'">'+esc(x)+'</div>';}).join("")+'</div>';}
@@ -156,6 +157,7 @@ function toggle(name){
   if(i<0){l.push(name);n=Math.max(n,l.length);}else{if(n===l.length)n--;l.splice(i,1);}
   r[st.cat]=n;try{localStorage.setItem("wallVisited",JSON.stringify(v));}catch(e){}saveTv(t);renderTravel();}
 
+window.redrawDetail=function(){redraw(true);};
 function redraw(keep){if(!open||!V[open].draw)return;var y=body.scrollTop;body.innerHTML=V[open].draw();body.scrollTop=keep?y:0;}
 window.detailAdd=function(n,v){V[n]=v;};window.detailTitle=function(s){$("dtTitle").textContent=s;};
 window.openDetail=function(name){
@@ -179,7 +181,6 @@ body.addEventListener("click",function(e){var t=e.target;while(t&&t!==body){var 
   if((x=a("data-day"))){st.day=x;redraw(true);return;}
   if((x=a("data-who"))){st.who=x;st.edit=false;redraw();return;}
   if((x=a("data-cat"))){st.cat=x;redraw();return;}
-  if((x=a("data-walk"))){var q=x.split("|"),w=walks();w[q[0]]=Math.max(0,Math.min(45,(w[q[0]]||0)+(+q[1])));try{localStorage.setItem("wallWalk",JSON.stringify(w));}catch(e2){}if(window.hubWalk)hubWalk();renderTransit();redraw(true);return;}
   if((x=a("data-reg"))){st.reg=x;redraw(true);return;}
   if((x=a("data-edit"))){st.edit=!st.edit;redraw(true);return;}
   if((x=a("data-place"))){if(st.edit){toggle(x);redraw(true);}else $("dtPick").textContent=x;return;}
@@ -196,7 +197,7 @@ document.addEventListener("click",function(e){
   if(t.getAttribute&&t.getAttribute("data-tab")){if(t.getAttribute("data-tab")===TABS[cur]){var g=TABS[cur];setTimeout(function(){openDetail(g);},0);}return;}
   while(n&&n!==document){
     if(/^(BUTTON|INPUT)$/.test(n.tagName)||/^(palBtn|themeBtn|keyChip|margotPeek)$/.test(n.id||""))return;
-    if(n.getAttribute){if(["data-tv","data-del","data-gdel","data-cdone","data-cdel","data-i","data-gi"].some(function(k){return n.getAttribute(k)!==null;}))return;
+    if(n.getAttribute){if(["data-qa","data-tv","data-del","data-gdel","data-cdone","data-cdel","data-i","data-gi"].some(function(k){return n.getAttribute(k)!==null;}))return;
       if(n.getAttribute("data-tcat")){var q=n.getAttribute("data-tcat").split("|");st.who=q[0];st.cat=q[1];openDetail("travel");return;}
       if(n.getAttribute("data-open")){var o=n.getAttribute("data-open");if(o==="photo"){if(photoShown)enterPhotoMode();}else openDetail(o);return;}}
     n=n.parentNode;}

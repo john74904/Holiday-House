@@ -62,7 +62,7 @@ var HUB=(function(){
   /* one-off question to the server (backups, restore) */
   H.ask=function(o,cb){var b={key:keyNow(),dev:H.dev,since:rev},k;for(k in o)b[k]=o[k];
     fetch(H.api||API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(d){cb(r.status,d);});})["catch"](function(){cb(0,{});});};
-  H.forget=function(){items={};out={};rev=0;info={};H.on=false;["hubItems","hubOut","hubRev","hubInfo","hubOn","wallKey","phonePush","phoneHero","phoneFeeds"].forEach(function(k){try{localStorage.removeItem(hubName(k));}catch(e){}});};
+  H.forget=function(){items={};out={};rev=0;info={};H.on=false;["hubItems","hubOut","hubRev","hubInfo","hubOn","wallKey","phonePush","phoneHero","phoneFeeds","phoneWalkAuto"].forEach(function(k){try{localStorage.removeItem(hubName(k));}catch(e){}});};
   return H;
 })();
 /* lists as the pages use them: arrays in the order they were added */

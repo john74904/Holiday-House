@@ -73,12 +73,14 @@ function look(){if(!can()||!saved())return;navigator.serviceWorker.getRegistrati
 P.who=function(){if(N.on)sendSub();};
 
 /* ---- home on the live map ---- */
-P.M.place=["Home on the map","A marker for your building",function(){var c=HUB.get("cfg:home")||{},q=c.home;
-  return '<div class="card"><p class="sm dim">Paste the spot as two numbers, the way a maps app copies it. It stays in your private notebook and only shows on your own screens.</p><form id="plF"><input type="text" id="plI" autocomplete="off" inputmode="text" maxlength="60" placeholder="41.00000, -87.00000" aria-label="Home location" value="'+(q?esc(q.join(", ")):"")+'"><button class="btn wide" style="margin-top:10px">Save</button></form>'+(q?'<button class="link" data-noplace="1" style="margin-top:6px">Remove the marker</button>':"")+'</div>';}];
-document.addEventListener("submit",function(e){if(e.target.id!=="plF")return;e.preventDefault();var m=/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/.exec($("plI").value),c=HUB.get("cfg:home");
-  if(!m||Math.abs(+m[1]-41.85)>0.6||Math.abs(+m[2]+87.7)>0.6){P.toast("That doesn\u2019t look like a spot in Chicago");return;}if(!c){P.toast("Still loading. Try again in a moment.");return;}
-  c=JSON.parse(JSON.stringify(c));c.home=[+m[1],+m[2]];P.put("cfg:home",c);$("plI").blur();P.toast("Home is on the map");P.draw();});
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-noplace]"),c=HUB.get("cfg:home");if(!b||!c)return;c=JSON.parse(JSON.stringify(c));delete c.home;P.put("cfg:home",c);P.toast("Marker removed");P.draw();});
+P.M.place=["Home address","For walking times and the live map",function(){var c=HUB.get("cfg:home")||{},q=c.home;
+  return '<div class="card"><p class="sm dim">'+(q?"Saved. Walking times and the map use it.":"Type your street address, and the walk to each of your stops is worked out for you.")+' It\u2019s looked up on this phone and kept in your private notebook.</p><form id="plF"><input type="text" id="plI" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="'+(q?"Type a new address":"123 W Example St")+'" aria-label="Home address"><button class="btn wide" style="margin-top:10px">Save</button></form>'+(navigator.geolocation?'<button class="link" data-here="1" style="margin-top:6px">I\u2019m home now, use this spot</button>':"")+(q?'<br><button class="link" data-noplace="1">Remove my home</button>':"")+'</div>';}];
+function setHome(la,lo){var c=HUB.get("cfg:home");if(!(Math.abs(la-41.85)<0.6&&Math.abs(lo+87.7)<0.6)){P.toast("That doesn\u2019t look like a spot in Chicago");return;}if(!c){P.toast("Still loading. Try again in a moment.");return;}
+  c=JSON.parse(JSON.stringify(c));c.home=[la,lo];P.put("cfg:home",c);if($("plI"))$("plI").blur();if(window.HOME)HOME.changed();P.toast("Home saved");P.draw();}
+document.addEventListener("submit",function(e){if(e.target.id!=="plF")return;e.preventDefault();var t=$("plI").value,m=/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/.exec(t);if(m){setHome(+m[1],+m[2]);return;}
+  WALK.find(t,function(p){if(p)setHome(p[0],p[1]);else P.toast(p===undefined?"Couldn\u2019t load the street list. Try again.":"Couldn\u2019t find that. Try it like 123 W Example St.");});});
+document.addEventListener("click",function(e){if(!(e.target.closest&&e.target.closest("[data-here]")))return;P.toast("Finding you\u2026");navigator.geolocation.getCurrentPosition(function(g){if(g.coords.accuracy>150){P.toast("Not exact enough. Try typing the address.");return;}setHome(Math.round(g.coords.latitude*1e5)/1e5,Math.round(g.coords.longitude*1e5)/1e5);},function(){P.toast("Your phone didn\u2019t share its location. Try typing the address.");},{enableHighAccuracy:true,timeout:15000});});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-noplace]"),c=HUB.get("cfg:home");if(!b||!c)return;c=JSON.parse(JSON.stringify(c));delete c.home;P.put("cfg:home",c);if(window.HOME)HOME.changed();P.toast("Home removed");P.draw();});
 
 /* ---- calendars and album ---- */
 P.M.feeds=["Calendars and photos","Which calendars and album the wall shows",function(){

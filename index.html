@@ -243,6 +243,9 @@ var CONFIG = {
     .trdest{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);}
     .trtimes{flex:0 0 auto;margin-left:10px;color:var(--goldt);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
     .trtimes .due{color:var(--greent);}
+    .trtimes.soon{background:var(--gold);color:#15202c;border-radius:14px;padding:3px 11px;margin-right:-4px;} .trtimes.soon .due,.trtimes.soon .late{color:inherit;}
+    .qa{flex:0 0 auto;height:40px;overflow:hidden;margin-top:6px;} .qa.many{display:none;} .qa span{float:left;margin:0 7px 8px 0;height:36px;line-height:34px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:var(--card2);font-size:16px;color:var(--ink);white-space:nowrap;}
+    .indt .lcol h4,.indt .lcol .tdadd{order:-2;} .indt .qa,.indt .qa.many{order:-1;display:block;height:auto;margin:14px 0 4px;} .indt .qa span{height:48px;line-height:46px;padding:0 18px;border-radius:24px;font-size:19px;}
     .late{color:var(--faint);font-weight:400;}
     .trempty{color:var(--dim);font-size:16px;padding:8px 0;}
     /* lists: to-do + grocery side by side */
@@ -282,10 +285,10 @@ var CONFIG = {
     <div class="lists2">
       <div class="lcol"><h4>To-Do</h4>
         <div class="tdadd"><input id="todoInput" type="text" placeholder="Add a to-do&hellip;"><button id="todoAdd">Add</button></div>
-        <div class="tdlist" id="todoList"></div></div>
+        <div class="tdlist" id="todoList"></div><div class="qa" id="todoQ"></div></div>
       <div class="lcol"><h4>Grocery</h4>
         <div class="tdadd"><input id="grocInput" type="text" placeholder="Add an item&hellip;"><button id="grocAdd">Add</button></div>
-        <div class="tdlist" id="grocList"></div></div>
+        <div class="tdlist" id="grocList"></div><div class="qa" id="grocQ"></div></div>
     </div>
   </div>
 
@@ -358,14 +361,14 @@ var CONFIG = {
 <script>
 /* ?forget in the address: wipe the passcode, photos and calendar from this browser, then stop */
 if(/[?&]forget/.test(location.search)){
-  ["wallKey","wallAlbum","wallCal","wallKnown","wallSeen","hubItems","hubOut","hubRev","hubInfo","hubOn"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  ["wallKey","wallAlbum","wallCal","wallKnown","wallSeen","hubItems","hubOut","hubRev","hubInfo","hubOn","wallWalkAuto"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   try{Object.keys(localStorage).forEach(function(k){if(/@/.test(k))localStorage.removeItem(k);});}catch(e){}
   var gone=function(){document.documentElement.innerHTML="<body style='font:22px sans-serif;padding:40px'>This browser has forgotten the passcode, photos and calendar.<p style='margin-top:24px'><a href='./'>Start again</a></p></body>";};
   if(window.caches)caches["delete"]("wall-photos").then(gone,gone);else gone();
   throw new Error("forgotten");
 }
 </script>
-<script src="sync.js?v=4"></script>
+<script src="sync.js?v=5"></script>
 <script src="home.js?v=4"></script>
 <script>
 function $(id){return document.getElementById(id);}
@@ -377,7 +380,7 @@ var MON=["January","February","March","April","May","June","July","August","Sept
 var MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 /* data from local scripts (or empty) */
-var APP_VERSION = "2027-01-02-52";
+var APP_VERSION = "2027-01-02-54";
 var PHOTOS = (typeof window.PHOTOS !== "undefined" && window.PHOTOS) ? window.PHOTOS : [];
 var EVENTS = (typeof window.EVENTS !== "undefined" && window.EVENTS) ? window.EVENTS : [];
 
@@ -670,7 +673,8 @@ function loadTransit(){
 /* one row per line + direction, next two arrivals, soonest first */
 /* walking minutes to each stop, set on the wall (trains & buses view); 0 = not set */
 function walks(){try{return JSON.parse(localStorage.getItem("wallWalk")||"{}");}catch(e){return {};}}
-function walkTo(e){var w=walks();return w[e.stpid?"b"+e.stpid:"t"+e.sta]||0;}
+function walkNow(){var w=walks();return window.WALK?WALK.all(w):w;}
+function walkTo(e){var w=walkNow();return w[e.stpid?"b"+e.stpid:"t"+e.sta]||0;}
 /* next two you can make; if one is leaving too soon to catch, it shows first in grey */
 function pickMins(all,walk){var ok=all.filter(function(m){return m>=walk;}),miss=all.filter(function(m){return m<walk;});
   return miss.length?[miss[miss.length-1]].concat(ok.slice(0,1)):ok.slice(0,2);}
@@ -693,7 +697,9 @@ function busSvg(rt,w){
     '<text x="21" y="19.5" text-anchor="middle" font-size="12.5" fill="#15202c">'+esc(rt)+'</text></svg>';}
 function shortDest(s){return (""+s).split("/")[0].replace(/ (Metra )?Station$/,"");}
 function minsHtml(m,unit,walk){return m.map(function(x){return x<(walk||0)?'<span class="late">'+(x<=0?"Due":x)+'</span>':x<=0?'<span class="due">Due</span>':""+x;}).join(", ")+(unit&&m[m.length-1]>0?"m":"");}
-function trRow(svg,dest,mins,walk){return '<div class="trrow">'+svg+'<span class="trdest">'+esc(dest)+'</span><span class="trtimes">'+minsHtml(mins,false,walk)+'</span></div>';}
+/* time to put your shoes on: the next one you can still catch goes within two minutes of your walk */
+function goSoon(m,walk){walk=walk||0;for(var i=0;i<m.length;i++)if(m[i]>=walk)return m[i]-walk<=2;return false;}
+function trRow(svg,dest,mins,walk){return '<div class="trrow">'+svg+'<span class="trdest">'+esc(dest)+'</span><span class="trtimes'+(goSoon(mins,walk)?" soon":"")+'">'+minsHtml(mins,false,walk)+'</span></div>';}
 function trainGroups(sta){return trGroup((transitData.trains||[]).filter(function(e){return e.sta===sta;}),function(e){return e.line+"|"+e.dest;});}
 function busGroups(){var at={};CONFIG.transit.buses.forEach(function(b){at[b.stpid]=b.label;});
   var g=trGroup(transitData.buses||[],function(e){return e.stpid+"|"+e.rt+"|"+e.dest;});
@@ -820,7 +826,20 @@ function syncAlbum(list){
 }
 /* a few photos have their dashboard focus set by hand: fingerprint of the photo -> box to keep in view */
 var FOCUS={"1j36q91":[.28,.25,.82,.58],"11nozdk":[.1,.16,.9,.66],"19z6ute":[.12,.31,.95,.76],"d9cflw":[.28,.29,.72,.66],"gdxmpa":[.25,.27,.72,.72],"1tdjpfb":[.25,.25,.75,.71]};
-function heroFocus(p){var f=FOCUS[photoTag(p.k)];return f?f.concat(1):p.s;}
+/* ...and any chosen on a phone win over those, here and full screen */
+var PICKED={};
+function pickedFocus(p){var f=PICKED[photoTag(p.k)];return f?f.concat(1):null;}
+function heroFocus(p){var f=pickedFocus(p)||FOCUS[photoTag(p.k)];return f?f.slice(0,4).concat(1):p.s;}
+/* subjects too far apart for the panel: make the picture a little smaller, over its own colours, so all of them fit */
+function fitAll(l,im,url,f){
+  var W=l.offsetWidth,H=l.offsetHeight,r=im.naturalWidth/im.naturalHeight,w=Math.max(W,H*r),h=w/r,
+    k=Math.min(1,H/((Math.min(1,f[3]-f[1]+0.05))*h),W/((Math.min(1,f[2]-f[0]+0.05))*w));
+  l.style.backgroundSize="";if(k>0.97)return false;
+  k=Math.max(k,Math.min(W/w,H/h));w=Math.round(w*k);h=Math.round(h*k);
+  function off(a,b,size,box){return size<=box?Math.round((box-size)/2):-Math.round(Math.max(0,Math.min(size-box,(a+b)/2*size-box/2)));}
+  try{var t=document.createElement("canvas");t.width=12;t.height=10;t.getContext("2d").drawImage(im,0,0,12,10);
+    l.style.backgroundImage=url+",url("+t.toDataURL("image/jpeg",0.8)+")";}catch(e){return false;}
+  l.style.backgroundSize=w+"px "+h+"px,112% 112%";l.style.backgroundPosition=off(f[0],f[2],w,W)+"px "+off(f[1],f[3],h,H)+"px,50% 50%";l.style.transformOrigin="50% 50%";return true;}
 function photoTag(k){var a=7,i;for(i=0;i<k.length;i++)a=(a*33+k.charCodeAt(i))%4294967291;return a.toString(36);}
 /* where the subject is: found once per photo, on the tablet, then remembered */
 function withSubject(p,im,then){
@@ -913,11 +932,11 @@ function drawPhoto(){
   photoPal=photoLast.pal;if(palMode==="photo")applyMode();
   if(p.v)cap=(cap?cap+" \u00B7 ":"")+"Video";
   $("heroCap").innerHTML=cap;$("heroCap").style.display=cap?"block":"none";$("pmCap").innerHTML=cap;
-  if(pmOn){drawFull(im,url,p.s,p.v);nextVideo(p.v?p.k:null);return;}
+  if(pmOn){drawFull(im,url,pickedFocus(p)||p.s,p.v);nextVideo(p.v?p.k:null);return;}
   var next=(heroCur+1)%2,l=heroL[next];
   l.style.backgroundPosition=framePos(heroFocus(p),im.naturalWidth/im.naturalHeight,l.offsetWidth,l.offsetHeight);
   l.style.transformOrigin=l.style.backgroundPosition;
-  l.style.backgroundImage=url;l.className="ph";void l.offsetWidth;l.className="ph show";heroL[heroCur].className="ph";heroCur=next;
+  l.style.backgroundSize="";var pf=pickedFocus(p);if(!pf||!fitAll(l,im,url,pf))l.style.backgroundImage=url;l.className="ph";void l.offsetWidth;l.className="ph show";heroL[heroCur].className="ph";heroCur=next;
   setTimeout(function(){var o=heroL[(heroCur+1)%2];o.style.backgroundImage="none";},2500);
 }
 /* background-position that keeps the subject inside a box W x H when the photo covers it */
@@ -1182,7 +1201,11 @@ function renderMonth(){
 /* to-do */
 function getT(){try{return JSON.parse(localStorage.getItem("wallTodos")||"[]");}catch(e){return[];}}
 function saveT(t){try{localStorage.setItem("wallTodos",JSON.stringify(t));}catch(e){}}
-function renderTodos(){var t=getT(),el=$("todoList");
+/* one-tap suggestions under the lists, the same ones the phone offers */
+var QUICK={todo:["Take out trash","Call the vet","Water the plants","Pay a bill"],groc:["Milk","Eggs","Bread","Coffee","Bananas","Chicken","Dog food","Paper towels"]};
+function quickRow(k,t){var el=$(k+"Q");if(!el)return;el.className="qa"+(t.length>2?" many":"");
+  el.innerHTML=QUICK[k].filter(function(x){return !t.some(function(r){return !r.done&&String(r.text).toLowerCase()===x.toLowerCase();});}).map(function(x){return '<span data-qa="'+k+'|'+x+'">+ '+x+'</span>';}).join("");}
+function renderTodos(){var t=getT(),el=$("todoList");quickRow("todo",t);
   if(!t.length){el.innerHTML='<div class="td muted"><div class="tx">Nothing yet \u2014 add one above.</div></div>';return;}
   var h="";for(var i=0;i<t.length;i++)h+='<div class="td'+(t[i].done?" done":"")+'" data-i="'+i+'">'+
     '<div class="bx"></div><div class="tx">'+esc(t[i].text)+'</div><div class="rm" data-del="'+i+'">\u00D7</div></div>';
@@ -1192,11 +1215,11 @@ function addTodo(){var v=$("todoInput").value.replace(/^\s+|\s+$/g,"");if(!v)ret
 /* grocery */
 function getG(){try{return JSON.parse(localStorage.getItem("wallGrocery")||"[]");}catch(e){return[];}}
 function saveG(t){try{localStorage.setItem("wallGrocery",JSON.stringify(t));}catch(e){}}
-function renderGroc(){var t=getG(),el=$("grocList");if(!el)return;
+function renderGroc(){var t=getG(),el=$("grocList");if(!el)return;quickRow("groc",t);
   if(!t.length){el.innerHTML='<div class="td muted"><div class="tx">Empty \u2014 add an item.</div></div>';return;}
   var h="";for(var i=0;i<t.length;i++)h+='<div class="td'+(t[i].done?" done":"")+'" data-gi="'+i+'"><div class="bx"></div><div class="tx">'+esc(t[i].text)+'</div><div class="rm" data-gdel="'+i+'">\u00D7</div></div>';
   el.innerHTML=h;}
-function addGroc(){var v=$("grocInput").value.replace(/^\s+|\s+$/g,"");if(!v)return;var t=getG();t.push({text:v,done:false});saveG(t);$("grocInput").value="";renderGroc();}
+function addGroc(){var v=$("grocInput").value.replace(/^\s+|\s+$/g,"");if(!v)return;var t=getG();v.split(",").forEach(function(x){x=x.replace(/^\s+|\s+$/g,"");if(x)t.push({text:x,done:false});});saveG(t);$("grocInput").value="";renderGroc();}
 /* chores (rotate whose turn on Done) */
 function getC(){try{return JSON.parse(localStorage.getItem("wallChores")||"[]");}catch(e){return[];}}
 function saveC(t){try{localStorage.setItem("wallChores",JSON.stringify(t));}catch(e){}}
@@ -1243,6 +1266,7 @@ function startRot(){if(!CONFIG.rotateSeconds)return;if(rot)clearInterval(rot);
 document.addEventListener("click",function(ev){var t=ev.target;
   var tab=t.getAttribute&&t.getAttribute("data-tab");if(tab){showTab(tab);startRot();return;}
   var tv=t.getAttribute&&t.getAttribute("data-tv");if(tv){var p=tv.split("|");bumpTv(p[0],p[1],parseInt(p[2],10));return;}
+  var qa=t.getAttribute&&t.getAttribute("data-qa");if(qa){qa=qa.split("|");var ql=qa[0]==="groc"?getG():getT();ql.push({text:qa[1],done:false});if(qa[0]==="groc"){saveG(ql);renderGroc();}else{saveT(ql);renderTodos();}return;}
   var del=t.getAttribute&&t.getAttribute("data-del");if(del!==null&&del!==undefined){var td=getT();td.splice(parseInt(del,10),1);saveT(td);renderTodos();return;}
   var gdel=t.getAttribute&&t.getAttribute("data-gdel");if(gdel!==null&&gdel!==undefined){var g=getG();g.splice(parseInt(gdel,10),1);saveG(g);renderGroc();return;}
   var cdn=t.getAttribute&&t.getAttribute("data-cdone");if(cdn!==null&&cdn!==undefined){var cc=getC(),ci=parseInt(cdn,10);if(cc[ci]){cc[ci].who=(cc[ci].who+1)%CONFIG.people.length;saveC(cc);renderChores();}return;}
@@ -1341,7 +1365,7 @@ setInterval(function(){renderAgenda();renderMonth();initPalette();},10*60*1000);
   .big{display:flex;align-items:center;height:60px;border-bottom:1px solid var(--line);} .big .vh{margin-right:16px;} .to{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:23px;} .ms{font-size:23px;font-weight:600;color:var(--goldt);margin-left:12px;white-space:nowrap;} .ms .due{color:var(--greent);}
   .nav{display:flex;flex-wrap:wrap;margin:0 -5px 10px;} .nav button{margin:0 5px 10px;} .nav i{flex:1 0 100%;height:0;}
   .mg{display:flex;flex-wrap:wrap;margin:0 -3px;} .mh{flex:0 0 14.2857%;text-align:center;font-size:15px;} .md{flex:0 0 calc(14.2857% - 6px);margin:3px;height:104px;border-radius:12px;background:var(--card2);border:1px solid var(--line);padding:5px 7px;overflow:hidden;} .md b{display:block;font-size:20px;line-height:26px;font-weight:600;} .md span{display:block;font-size:13px;line-height:16px;max-height:32px;overflow:hidden;color:var(--skyt);} .md.other{opacity:.4;} .md.today{background:var(--gold);color:#15202c;} .md.today span{color:#15202c;} .md.sel{border:2px solid var(--goldt);}
-.nav .tsum{margin:0 10px 10px auto;line-height:52px;font-size:24px;} .tsum b{font-size:44px;color:var(--goldt);font-weight:600;}
+.nav .tsum{margin:0 10px 10px auto;line-height:52px;font-size:24px;} .tsum b{font-size:44px;color:var(--goldt);font-weight:600;} .tsum svg{width:56px;height:56px;vertical-align:middle;margin:-6px 12px 0 0;-webkit-transform:rotate(-90deg);transform:rotate(-90deg);} .tsum circle{fill:none;stroke-width:7;stroke:var(--well);} .tsum circle+circle{stroke:var(--gold);stroke-linecap:round;}
   .map{display:block;width:100%;} .map path{fill:var(--land);fill-opacity:.5;stroke:var(--bg);stroke-width:1;vector-effect:non-scaling-stroke;} .map path.on{fill:var(--gold);} .map circle{fill:var(--land);stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;} .map circle.on{fill:var(--gold);stroke:var(--ink);stroke-width:1.5;} .map text{font-size:17px;text-anchor:middle;fill:var(--dim);} .map.parks circle{fill:var(--bg);} .map.parks circle.p1{fill:url(#gp1);} .map.parks circle.p2{fill:url(#gp2);} .map.parks circle.pb{fill:url(#gpb);} .map.parks circle.on{fill:var(--gold);}
   .map path.p1,.map path.p2,.map path.pb{fill-opacity:1;}
   .map path.p1,.map circle.p1{fill:url(#gp1);} .leg .p1,.chip3.p1{background:#48673D;background:linear-gradient(160deg,#7F9A6C,#48673D);} .chip3.p1{color:#fff;border-color:transparent;text-shadow:0 1px 2px rgba(0,0,0,.35);}
@@ -1357,7 +1381,7 @@ setInterval(function(){renderAgenda();renderMonth();initPalette();},10*60*1000);
   .tmw{position:relative;} .tmz{position:absolute;right:12px;bottom:12px;} .tmz button{display:block;width:60px;height:60px;margin-top:8px;padding:0;border:0;border-radius:30px;background:rgba(20,26,34,.86);color:#fff;font-size:26px;line-height:58px;text-align:center;font-family:inherit;}
   #tmNote{margin:12px 2px 0;min-height:56px;} .al{padding:12px 0;border-bottom:1px solid var(--line);font-size:19px;line-height:27px;} .alh{display:flex;align-items:center;font-size:21px;margin-bottom:4px;} .alh .vh{margin-right:8px;flex:none;}
   #dt button.sm{height:46px;padding:0 15px;font-size:17px;} .nav.foot{margin-top:12px;margin-bottom:0;} .nav.foot2{margin-top:14px;} #dtPick{min-height:30px;}
-  .lv{font-size:16px;color:var(--dim);line-height:20px;} .big .ms{text-align:right;line-height:26px;} .wk{display:flex;align-items:center;justify-content:space-between;} .wk h3{margin-right:auto!important;} .wk span{font-size:18px;color:var(--dim);margin-right:10px;} #dt .wk button{width:48px;height:44px;padding:0;margin-left:8px;font-size:24px;}
+  .big .trtimes.soon{display:inline-block;margin:2px 0 6px;} .lv{font-size:16px;color:var(--dim);line-height:20px;} .big .ms{text-align:right;line-height:26px;} .wk{display:flex;align-items:center;justify-content:space-between;} .wk h3{margin-right:auto!important;} .wk span{font-size:18px;color:var(--dim);margin-right:10px;} #dt .wk button{width:48px;height:44px;padding:0;margin-left:8px;font-size:24px;}
   #codeIn{display:block;width:100%;height:54px;padding:0 16px;margin-top:8px;font-size:18px;border-radius:12px;border:1px solid var(--line);background:var(--well);color:var(--ink);}
   .chips{display:flex;flex-wrap:wrap;margin:0 -4px;} .chip3{margin:4px;height:46px;line-height:44px;padding:0 17px;border-radius:23px;border:1px solid var(--line);background:var(--card2);font-size:19px;} .chip3.on{background:var(--gold);color:#15202c;border-color:transparent;font-weight:500;}
   .indt{height:100%;} .indt .lists2{height:100%;} .indt .tdlist{height:auto;} .indt .td{font-size:23px;padding:16px 2px;} .indt h4{font-size:21px!important;} .indt .tdadd input{font-size:20px;height:56px;min-width:0;}
@@ -1366,9 +1390,10 @@ setInterval(function(){renderAgenda();renderMonth();initPalette();},10*60*1000);
 <script src="maps.js?v=1"></script>
 <script src="transit-map.js?v=3"></script>
 <script src="vehicles.js?v=1"></script>
-<script src="detail.js?v=10"></script>
+<script src="detail.js?v=12"></script>
 <script src="recipes.js?v=2"></script>
-<script src="hub.js?v=3"></script>
+<script src="walks.js?v=1"></script>
+<script src="hub.js?v=4"></script>
 <script src="food.js?v=1"></script>
 <script src="house.js?v=1"></script>
 <script src="circle.js?v=5"></script>
