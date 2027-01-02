@@ -13,6 +13,7 @@ var css=document.createElement("style");css.textContent='#ci{position:fixed;left
 '#ci .room{position:relative;display:none;flex-direction:column;width:100%;max-width:820px;height:100%;padding:26px 30px 24px;} #ci.msg .al1,#ci.msg .tun{display:none;} #ci.msg .room{display:flex;animation:ciU .35s ease-out;}'+
 '#ci .hd{flex:none;display:flex;align-items:center;justify-content:center;padding-bottom:18px;} #ci .who{width:150px;margin:0 20px;text-align:center;font-size:24px;font-weight:700;opacity:.6;transition:opacity .3s,transform .3s;transform:scale(.84);} #ci .who.on{opacity:1;transform:scale(1);}'+
 '#ci .pr{position:relative;width:128px;height:128px;margin:0 auto 8px;} #ci .pr i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:linear-gradient(135deg,#ffe14a,#ff8a1f 22%,#ff2d95 48%,#8a3dff 74%,#21c8ff);} #ci .who.on .pr i{animation:ciS 2.6s linear infinite;} #ci .pr b{position:absolute;left:8px;top:8px;right:8px;bottom:8px;border-radius:50%;border:4px solid #0b0418;background-size:cover;background-position:center;font-size:52px;line-height:104px;}'+
+'#ci .who{width:280px;margin:0 6px;} #ci .who *{pointer-events:none;} #ci .who small{display:block;height:26px;font-size:18px;line-height:26px;font-weight:500;color:#ffe14a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} #ci .pf{display:none;flex:1 1 0;min-height:0;overflow-y:auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;} #ci .room.prof .pf{display:flex;animation:ciU .35s ease-out;} #ci .room.prof .th,#ci .room.prof .rep,#ci .room.prof .hd{display:none;} #ci .pf .pr{flex:none;width:340px;height:340px;} #ci .pf .pr i{animation:ciS 5s linear infinite;} #ci .pf .pr b{left:16px;top:16px;right:16px;bottom:16px;font-size:130px;line-height:300px;} #ci .pf h2{font-size:84px;line-height:100px;margin:16px 0 4px;} #ci .pf p{font-size:36px;line-height:46px;font-weight:600;color:#ffe14a;margin:0;max-width:640px;word-wrap:break-word;} #ci .pf .no1{color:#d9c8f5;font-weight:400;font-size:26px;} #ci .fx{display:flex;margin:44px 0 40px;} #ci .fx div{width:170px;font-size:21px;color:#d9c8f5;} #ci .fx b{display:block;font-size:58px;line-height:66px;color:#fff;} #ci .pf button{height:66px;padding:0 34px;border:0;border-radius:33px;background:linear-gradient(100deg,#ff2d95,#8a3dff);color:#fff;font-size:24px;font-weight:700;font-family:inherit;}'+
 '#ci .x{position:absolute;right:22px;top:22px;height:54px;padding:0 24px;border:0;border-radius:27px;background:rgba(160,90,255,.34);color:#fff;font-size:20px;font-weight:600;font-family:inherit;z-index:2;}'+
 '#ci .th{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 10px;} #ci .th::-webkit-scrollbar{display:none;} #ci .pad{height:0;} #ci .dy{text-align:center;font-size:18px;color:#d9c8f5;margin:14px 0 6px;}'+
 '#ci .mr{display:flex;align-items:flex-end;margin-top:20px;} #ci .mr.r{flex-direction:row-reverse;} #ci .mr.new{animation:ciU .4s cubic-bezier(.3,1.4,.5,1);} #ci .mr>b{flex:none;width:66px;height:66px;border-radius:50%;border:4px solid #ff2d95;background-size:cover;background-position:center;font-size:26px;line-height:58px;text-align:center;} #ci .mr.r>b{border-color:#21c8ff;}'+
@@ -44,8 +45,14 @@ function open(r){
 var RAY="M0,0L992,-121L992,121ZM0,0L920,390L798,601ZM0,0L601,798L390,920ZM0,0L121,992L-121,992ZM0,0L-390,920L-601,798ZM0,0L-798,601L-920,390ZM0,0L-992,121L-992,-121ZM0,0L-920,-390L-798,-601ZM0,0L-601,-798L-390,-920ZM0,0L-121,-992L121,-992ZM0,0L390,-920L601,-798ZM0,0L798,-601L920,-390Z",up=false;
 function build(){
   el.className="";el.innerHTML='<div class="glow"></div><svg class="ray" viewBox="-1000 -1000 2000 2000"><path fill="#ff8a1f" d="'+RAY+'"/></svg><i class="tun"></i><i class="tun n1"></i><i class="tun n2"></i><i class="tun n3"></i><i class="tun n4"></i><div class="fl"></div><div class="al1"><span>ALERT!</span></div>'+
-    '<div class="room"><button class="x" data-cix="1">Close</button><div class="hd">'+["J","Q"].map(function(p){return '<div class="who" data-who1="'+p+'"><div class="pr"><i></i>'+face("b",p,"")+'</div>'+p+'</div>';}).join("")+'</div><div class="th"></div>'+
+    '<div class="room"><button class="x" data-cix="1">Close</button><div class="hd">'+["J","Q"].map(function(p){return '<div class="who" data-who1="'+p+'"><div class="pr"><i></i>'+face("b",p,"")+'</div>'+p+'<small>'+esc(stat(p))+'</small></div>';}).join("")+'</div><div class="th"></div><div class="pf"></div>'+
     '<div class="rep"><div class="as">Writing as'+face("button","J",'data-cia="J"')+face("button","Q",'data-cia="Q"')+'</div><div class="qk">'+["\u2764\ufe0f","\ud83d\udc4d","\ud83d\ude02","On it","Be right there","Call me"].map(function(x){return '<button data-ciq="'+x+'">'+x+'</button>';}).join("")+'</div><div class="wr"><input id="ciI" type="text" maxlength="240" placeholder="Write a message"><button data-cis="1">Send</button></div></div></div>';mark();}
+/* what someone is up to, set on their phone */
+function stat(p){var s=HUB.get("stat:"+p);return s&&typeof s.t==="string"?s.t:"";}
+function profile(p){var c=function(k){return HUB.all("visit:"+p+"|"+k+"|").length;},s=stat(p),r=el.querySelector(".room");
+  el.querySelector(".pf").innerHTML='<div class="pr"><i></i>'+face("b",p,"")+'</div><h2>'+p+'</h2>'+(s?'<p>'+rich(s)+'</p>':'<p class="no1">No status yet. Set one on your phone, under Messages.</p>')+'<div class="fx"><div><b>'+c("states")+'</b>states</div><div><b>'+c("countries")+'</b>countries</div><div><b>'+c("parks")+'</b>national parks</div></div><button data-ciback="1">Back to messages</button>';
+  r.className="room prof";}
+function chatAgain(){var r=el.querySelector(".room");if(r&&/prof/.test(r.className)){r.className="room";return true;}return false;}
 function mark(){[].forEach.call(el.querySelectorAll("[data-cia]"),function(b){b.className=b.getAttribute("data-cia")===as?"on":"";});}
 function lit(p){[].forEach.call(el.querySelectorAll("[data-who1]"),function(b){b.className="who"+(b.getAttribute("data-who1")===p?" on":"");});}
 /* the conversation so far; a note from an older phone page may not be in it yet */
@@ -82,7 +89,7 @@ btn.addEventListener("click",function(e){e.stopPropagation();openChat();});
 var bf="";function button(){var f=HUB.on?face("b","J","")+face("b","Q","")+'<span>Messages</span>':"";if(f===bf)return;bf=f;btn.innerHTML=f;btn.style.display=f?"flex":"none";}
 function next(){if(cur||!queue.length)return;var r=queue.shift();if(HUB.get(r.k)===undefined){next();return;}
   /* already in the room: it just types itself in */
-  if(up){halt();cur=r;as=r.v.f==="J"?"Q":"J";mark();wake();whoosh();room(r);}else open(r);}
+  if(up){chatAgain();halt();cur=r;as=r.v.f==="J"?"Q":"J";mark();wake();whoosh();room(r);}else open(r);}
 function look(){
   if(!HUB.on||HUB.dev!=="wall")return;var n=now(),l=HUB.all("note:").filter(function(r){return r.v&&r.v.t&&!r.v.w&&r.v.at>began&&(!r.v.u||r.v.u>n);}).sort(function(a,b){return a.v.at-b.v.at;});
   if(!l.length)return;keep(l[l.length-1].v.at);
@@ -90,8 +97,8 @@ function look(){
   if(!clockOk()||night()||(window.wallBusy&&wallBusy()))return;
   l=l.filter(function(r){return n-r.v.at<15*60000;});queue=queue.concat(l);next();}
 el.addEventListener("click",function(e){var b=e.target,a=function(n){return b.getAttribute&&b.getAttribute(n);},x;e.stopPropagation();
-  if((x=a("data-cia"))){as=x;mark();idle();}else if((x=a("data-ciq")))reply(x);else if(a("data-cis"))reply($("ciI").value);else if(a("data-cix"))shut(true);else if(up&&!el.querySelector(".ty"))idle();});
+  if((x=a("data-who1"))){if(!el.querySelector(".ty")){profile(x);idle();}}else if(a("data-ciback")){chatAgain();var tt=el.querySelector(".th");tt.scrollTop=tt.scrollHeight;idle();}else if((x=a("data-cia"))){as=x;mark();idle();}else if((x=a("data-ciq")))reply(x);else if(a("data-cis"))reply($("ciI").value);else if(a("data-cix"))shut(true);else if(up&&!el.querySelector(".ty"))idle();});
 el.addEventListener("keydown",function(e){if(e.target.id==="ciI"&&e.keyCode===13)reply(e.target.value);});
 window.circleTest=function(r){queue=[];open(r);};
-HUB.onchange(function(k){button();look();if(up&&!cur&&k.some(function(x){return /^(chat|face):/.test(x);}))thread(null,null);});button();look();
+HUB.onchange(function(k){button();look();if(up&&!cur&&k.some(function(x){return /^(chat|face):/.test(x);}))thread(null,null);if(up)[].forEach.call(el.querySelectorAll("[data-who1]"),function(b){b.querySelector("small").textContent=stat(b.getAttribute("data-who1"));});});button();look();
 })();
