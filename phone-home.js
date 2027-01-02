@@ -118,7 +118,7 @@ function trains(){var r=rides(),o='<h1>Trains and buses</h1><div class="seg"><bu
   CONFIG.transit.trains.forEach(function(t){o+=stop(t.name,"t"+t.name);});CONFIG.transit.buses.forEach(function(b){o+=stop(say(b.label),"b"+b.stpid);});
   var rest=(window.ALERTS||[]).filter(function(a){return urgentAlerts().indexOf(a)<0;});
   return o+'<p class="dim sm" style="margin-top:18px">Set your walk to a stop, and the ones you can\u2019t catch turn grey. The wall uses the same times.</p>'+(rest.length?'<h2>Other notices</h2>'+rest.map(function(a){return alert1(a,true);}).join(""):"");}
-function mapOn(){S.map=true;if(!window.TMAP){var e=document.createElement("script");e.src="transit-map.js?v=2";e.onload=function(){if(S.map&&P.page()==="trains"){P.draw();transitMap.start();}};e.onerror=function(){S.map=false;P.toast("Couldn\u2019t load the map");P.draw();};document.body.appendChild(e);P.draw();}else{P.draw();transitMap.start();}}
+function mapOn(){S.map=true;if(!window.TMAP){var e=document.createElement("script");e.src="transit-map.js?v=3";e.onload=function(){if(S.map&&P.page()==="trains"){P.draw();transitMap.start();}};e.onerror=function(){S.map=false;P.toast("Couldn\u2019t load the map");P.draw();};document.body.appendChild(e);P.draw();}else{P.draw();transitMap.start();}}
 function mapOff(){if(S.map&&window.TMAP)transitMap.stop();S.map=false;}
 
 /* ---- calendar ---- */

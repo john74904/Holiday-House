@@ -51,7 +51,7 @@ function draw(){
   o+=P("riv",big?CMAP.briv:CMAP.riv,' style="stroke-width:'+(big?2:close?7:4)+'px"');if(!big)o+=P("maj"+(close?" cl":""),CMAP.maj.map(function(m){return m[1];}).join(""));o+=P("hwy"+(big?" bg":""),big?CMAP.bhwy:CMAP.hwy)+'</g>';
   if(paths&&!big)for(i in paths)paths[i].forEach(function(p){o+=P("bus"+(mine.indexOf(i)>=0?"":" oth"),"M"+p.map(function(c){return f1(X(c[1]))+","+f1(Y(c[0]));}).join("L"));});
   /* tracks: a pale edge, then the line's colour */
-  var tk=[["y",CMAP.lines.y,0],["p",CMAP.lines.p2,0],["blue",CMAP.lines.blue,0],["pink",CMAP.lines.pink,1.6],["org",CMAP.lines.org,-1.6],["g",CMAP.lines.g,0],["brn",TMAP.loop,0],["red",TMAP.red,1.8],["brn",TMAP.brown,-1.8]];
+  var tk=[["y",CMAP.lines.y,0],["p",CMAP.lines.p2,0],["blue",CMAP.lines.blue,0],["pink",CMAP.lines.pink,1.6],["org",CMAP.lines.org,-1.6],["g",CMAP.lines.g,0],["brn",TMAP.loop,0],["p",CMAP.lines.px,-5.2],["red",TMAP.red,1.8],["brn",TMAP.brown,-1.8]];
   tk.forEach(function(z){o+=P("tke",z[1],' transform="translate('+f1(z[2]*u)+',0)"');});
   tk.forEach(function(z){o+=P("trk"+(big?" bg":""),z[1],' stroke="'+COL[z[0]]+'" transform="translate('+f1(z[2]*u)+',0)"');});
   function hit(r){return r[0]<x0+3*u||r[2]>x1-3*u||r[1]<y0||r[3]>y1||taken.some(function(z){return r[0]<z[2]&&r[2]>z[0]&&r[1]<z[3]&&r[3]>z[1];});}
