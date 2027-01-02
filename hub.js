@@ -49,9 +49,10 @@ HUB.first=function(){
 /* ---- walking times and settings ---- */
 function pushWalk(){if(HUB.on)HUB.put({"walk:all":rd("wallWalk")});}
 window.hubWalk=pushWalk;
-var base={photoSeconds:CONFIG.photoSeconds,idleSeconds:CONFIG.idleSeconds,dimFrom:CONFIG.dim.from,dimTo:CONFIG.dim.to},
-  ok={photoSeconds:[5,600],idleSeconds:[15,3600],dimFrom:[0,23],dimTo:[0,23]};
+var base={photoSeconds:CONFIG.photoSeconds,idleSeconds:CONFIG.idleSeconds,dimFrom:CONFIG.dim.from,dimTo:CONFIG.dim.to,headsUp:30},
+  ok={photoSeconds:[5,600],idleSeconds:[15,3600],dimFrom:[0,23],dimTo:[0,23],headsUp:[0,120]};
 function setting(n){var v=HUB.get("set:"+n);return typeof v==="number"&&v>=ok[n][0]&&v<=ok[n][1]?v:base[n];}
+window.hubSetting=setting;
 function settings(){var s=CONFIG.photoSeconds;CONFIG.photoSeconds=setting("photoSeconds");CONFIG.idleSeconds=setting("idleSeconds");CONFIG.dim.from=setting("dimFrom");CONFIG.dim.to=setting("dimTo");
   PICKED={};HUB.all("focus:").forEach(function(r){var v=r.v;if(Array.isArray(v)&&v.length===4&&v.every(function(n){return typeof n==="number"&&n>=0&&n<=1;})&&v[2]>v[0]&&v[3]>v[1])PICKED[r.id]=v;});
   if(s!==CONFIG.photoSeconds&&photoTimer&&!vidOn)slideNext();}

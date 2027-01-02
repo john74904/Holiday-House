@@ -361,7 +361,7 @@ var CONFIG = {
 <script>
 /* ?forget in the address: wipe the passcode, photos and calendar from this browser, then stop */
 if(/[?&]forget/.test(location.search)){
-  ["wallKey","wallAlbum","wallCal","wallKnown","wallSeen","hubItems","hubOut","hubRev","hubInfo","hubOn","wallWalkAuto"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  ["wallKey","wallAlbum","wallCal","wallKnown","wallSeen","hubItems","hubOut","hubRev","hubInfo","hubOn","wallWalkAuto","wallHeads"].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   try{Object.keys(localStorage).forEach(function(k){if(/@/.test(k))localStorage.removeItem(k);});}catch(e){}
   var gone=function(){document.documentElement.innerHTML="<body style='font:22px sans-serif;padding:40px'>This browser has forgotten the passcode, photos and calendar.<p style='margin-top:24px'><a href='./'>Start again</a></p></body>";};
   if(window.caches)caches["delete"]("wall-photos").then(gone,gone);else gone();
@@ -380,7 +380,7 @@ var MON=["January","February","March","April","May","June","July","August","Sept
 var MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 /* data from local scripts (or empty) */
-var APP_VERSION = "2027-01-02-54";
+var APP_VERSION = "2027-01-02-55";
 var PHOTOS = (typeof window.PHOTOS !== "undefined" && window.PHOTOS) ? window.PHOTOS : [];
 var EVENTS = (typeof window.EVENTS !== "undefined" && window.EVENTS) ? window.EVENTS : [];
 
@@ -1393,10 +1393,10 @@ setInterval(function(){renderAgenda();renderMonth();initPalette();},10*60*1000);
 <script src="detail.js?v=12"></script>
 <script src="recipes.js?v=2"></script>
 <script src="walks.js?v=1"></script>
-<script src="hub.js?v=4"></script>
+<script src="hub.js?v=5"></script>
 <script src="food.js?v=1"></script>
 <script src="house.js?v=1"></script>
-<script src="circle.js?v=5"></script>
+<script src="circle.js?v=6"></script>
 <script src="transit-live.js?v=4"></script>
 
 <!-- RUN, MARGOT, RUN! (hidden easter egg + game) -->

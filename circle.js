@@ -17,7 +17,7 @@ var css=document.createElement("style");css.textContent='#ci{position:fixed;left
 '#ci .x{position:absolute;right:22px;top:22px;height:54px;padding:0 24px;border:0;border-radius:27px;background:rgba(160,90,255,.34);color:#fff;font-size:20px;font-weight:600;font-family:inherit;z-index:2;}'+
 '#ci .th{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 10px;} #ci .th::-webkit-scrollbar{display:none;} #ci .pad{height:0;} #ci .dy{text-align:center;font-size:18px;color:#d9c8f5;margin:14px 0 6px;}'+
 '#ci .mr{display:flex;align-items:flex-end;margin-top:20px;} #ci .mr.r{flex-direction:row-reverse;} #ci .mr.new{animation:ciU .4s cubic-bezier(.3,1.4,.5,1);} #ci .mr>b{flex:none;width:66px;height:66px;border-radius:50%;border:4px solid #ff2d95;background-size:cover;background-position:center;font-size:26px;line-height:58px;text-align:center;} #ci .mr.r>b{border-color:#21c8ff;}'+
-'#ci .mb{max-width:74%;margin:0 16px;} #ci .mb small{display:block;font-size:17px;color:#d9c8f5;margin:0 8px 6px;} #ci .mr.r small{text-align:right;} #ci .bb{padding:17px 24px;border-radius:30px 30px 30px 8px;background:linear-gradient(100deg,#b3196a,#6a22d6);font-size:29px;line-height:38px;font-weight:600;word-wrap:break-word;overflow-wrap:break-word;} #ci .mr.r .bb{border-radius:30px 30px 8px 30px;background:linear-gradient(100deg,#5a22c9,#1565b8);} #ci .bb em{font-style:normal;color:#ffe14a;}'+
+'#ci .mb{max-width:74%;margin:0 16px;} #ci .mb small{display:block;font-size:17px;color:#d9c8f5;margin:0 8px 6px;} #ci .mr.r small{text-align:right;} #ci .bb{padding:17px 24px;border-radius:30px 30px 30px 8px;background:linear-gradient(100deg,#b3196a,#6a22d6);font-size:29px;line-height:38px;font-weight:600;word-wrap:break-word;overflow-wrap:break-word;} #ci .mr.r .bb{border-radius:30px 30px 8px 30px;background:linear-gradient(100deg,#5a22c9,#1565b8);} #ci .bb em{font-style:normal;color:#ffe14a;} #ci .ref{margin:0 0 10px;padding:12px 18px;border-radius:18px;background:rgba(0,0,0,.26);font-size:26px;line-height:34px;} #ci .ref small{margin:0;color:#ffe14a;text-align:left!important;font-size:18px;} #ci .mr.new .ref{font-size:32px;line-height:40px;} #ci .pf b.ck{font-size:120px;line-height:230px;} #ci .pf b.ck span{display:block;font-size:34px;line-height:40px;margin-top:-50px;} #ci .pf button{margin-top:34px;} #ci .pf .ht1{font-size:64px;line-height:76px;max-width:700px;word-wrap:break-word;}'+
 '#ci .mr.new .bb{font-size:40px;line-height:50px;} #ci .mr.new .bb.mid{font-size:31px;line-height:40px;} #ci .bb.em{background:none!important;font-size:64px;line-height:74px;padding:0 6px;} #ci .bb.ty:after{content:"";display:inline-block;width:5px;height:34px;margin-left:5px;background:#fff;vertical-align:-5px;animation:ciB .4s infinite alternate;} #ci .no{text-align:center;color:#d9c8f5;font-size:24px;line-height:34px;padding:120px 60px 0;}'+
 '#ci .rep{flex:none;padding-top:14px;transition:opacity .3s;} #ci .rep.wait{opacity:.25;pointer-events:none;} #ci .as{display:flex;align-items:center;font-size:20px;margin:0 4px 10px;} #ci .as button{width:58px;height:58px;margin-left:12px;padding:0;border-radius:29px;border:4px solid transparent;background-size:cover;background-position:center;color:#fff;font-size:22px;line-height:50px;font-weight:600;font-family:inherit;text-align:center;opacity:.45;} #ci .as button.on{border-color:#ffe14a;opacity:1;}'+
 '#ci .qk{display:flex;margin:0 -4px;overflow:hidden;} #ci .qk button{flex:0 1 auto;height:58px;margin:4px;padding:0 20px;border:0;border-radius:29px;background:rgba(160,90,255,.34);color:#fff;font-size:21px;font-weight:600;font-family:inherit;white-space:nowrap;}'+
@@ -39,6 +39,10 @@ function night(){var h=new Date().getHours(),d=CONFIG.dim;return d.from>d.to?(h>
 window.faceOf=function(p){var f=HUB.get("face:"+p);return typeof f==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f)?f:"";};
 function face(tag,p,at){var f=faceOf(p);return '<'+tag+' '+at+' aria-label="'+p+'" style="background-color:'+COL[p][0]+(f?";background-image:url("+f+")":"")+'">'+(f?"":p)+'</'+tag+'>';}
 function rich(s){return esc(s).replace(/(^|\s)(#[^\s#&]+)/g,"$1<em>$2</em>");}
+/* a message can be about something in the app: that shows above the words */
+var ABOUT={groc:"Groceries",todo:"To do",chore:"To do",cal:"Calendar",food:"Dinner"};
+function about(v){var s=v.s;if(!s||!ABOUT.hasOwnProperty(s.k)||typeof s.t!=="string"||!s.t)return null;var h=s.t+": ",t=""+v.t;return {h:'<div class="ref"><small>'+ABOUT[s.k]+'</small>'+(s.t===ABOUT[s.k]?"":esc(s.t.slice(0,120)))+'</div>',t:t.indexOf(h)===0?t.slice(h.length):t};}
+function full(v){var s=about(v);return s?s.h+rich(s.t):rich(v.t);}
 function open(r){
   halt();cur=r;as=r.v.f==="Q"?"J":"Q";
   build();el.className="on";void el.offsetWidth;el.className="on in";chime();later(function(){room(r);},2160);}
@@ -62,18 +66,22 @@ var EM=/^(\ud83d[\udc00-\udfff]|\u2764\ufe0f?){1,3}$/;
 function thread(r,fresh){
   var l=talk(r),day="",t=el.querySelector(".th"),td=new Date().toDateString(),yd=new Date(Date.now()-86400000).toDateString();
   t.innerHTML=l.length?'<div class="pad"></div>'+l.map(function(x){var d=new Date(x.v.at),k=d.toDateString(),p=x.v.f==="Q"?"Q":"J",n=x.id===fresh,s=k===day?"":'<div class="dy">'+(k===td?"Today":k===yd?"Yesterday":DOW[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate())+'</div>';day=k;
-    return s+'<div class="mr'+(p==="Q"?" r":"")+(n?" new":"")+'">'+face("b",p,"")+'<div class="mb"><small>'+p+", "+hhmm(d)+'</small><div class="bb'+(EM.test(x.v.t)?" em":"")+(n&&x.v.t.length>90?" mid":"")+'">'+(n&&r?"":rich(x.v.t))+'</div></div></div>';}).join(""):'<div class="no">Nothing here yet.<br>Write something below, or send a message from your phone.</div>';
+    return s+'<div class="mr'+(p==="Q"?" r":"")+(n?" new":"")+'">'+face("b",p,"")+'<div class="mb"><small>'+p+", "+hhmm(d)+'</small><div class="bb'+(EM.test(x.v.t)?" em":"")+(n&&x.v.t.length>90?" mid":"")+'">'+(n&&r?"":full(x.v))+'</div></div></div>';}).join(""):'<div class="no">Nothing here yet.<br>Write something below, or send a message from your phone.</div>';
   /* a short conversation sits at the bottom, by the box */
   var pd=t.querySelector(".pad");if(pd)pd.style.height=Math.max(0,t.clientHeight-t.scrollHeight)+"px";if(pd&&t.scrollHeight<=t.clientHeight){var last=t.lastChild;pd.style.height=Math.max(0,t.clientHeight-(last.offsetTop+last.offsetHeight-t.offsetTop)-12)+"px";}
   t.scrollTop=t.scrollHeight;return t;}
+/* something on the calendar is about to start */
+function headsUp(r){up=true;el.className="on in msg";var R=el.querySelector(".room"),m=Math.max(0,Math.round((r.when-new Date())/60000));
+  el.querySelector(".pf").innerHTML='<div class="pr"><i></i><b class="ck">'+m+'<span>min</span></b></div><h2 class="ht1">'+esc(r.title)+'</h2><p>Starts at '+hhmm(r.when)+'</p><button data-cix="1">Got it</button>';R.className="room prof";tone(880,0,0.25,0.15);halt();later(function(){shut(false);},180000);}
 function room(r){
+  if(r&&r.loc){headsUp(r);return;}
   up=true;el.className="on in msg";
   if(!r){thread(null,null);lit(as);idle();return;}
-  var p=r.v.f==="Q"?"Q":"J",t=thread(r,r.k.slice(5)),rep=el.querySelector(".rep"),b=el.querySelector(".mr.new .bb"),pd=t.querySelector(".pad"),s=Array.from?Array.from(r.v.t):r.v.t.split(""),i=0,step=Math.max(18,Math.min(60,4200/s.length));
+  var p=r.v.f==="Q"?"Q":"J",t=thread(r,r.k.slice(5)),rep=el.querySelector(".rep"),b=el.querySelector(".mr.new .bb"),pd=t.querySelector(".pad"),ab=about(r.v),say=ab?ab.t:r.v.t,pre=ab?ab.h:"",s=Array.from?Array.from(say):say.split(""),i=0,step=Math.max(18,Math.min(60,4200/s.length));
   lit(p);rep.className="rep wait";b.className+=" ty";
   /* hold the space the finished message will need, so nothing jumps while it types */
-  b.innerHTML=rich(r.v.t);var hh=b.offsetHeight,ww=b.offsetWidth,ov=t.scrollHeight-t.clientHeight;if(ov>0&&pd)pd.style.height=Math.max(0,pd.offsetHeight-ov)+"px";b.style.minHeight=hh+"px";b.style.minWidth=Math.min(ww+10,t.clientWidth*0.72)+"px";b.innerHTML="";t.scrollTop=t.scrollHeight;
-  (function step1(){if(cur!==r)return;i++;b.innerHTML=rich(s.slice(0,i).join(""));if(i<s.length){later(step1,step);return;}b.className=b.className.replace(" ty","");b.style.minWidth="";tone(880,0,0.25,0.15);rep.className="rep";idle();})();}
+  b.innerHTML=pre+rich(say);var hh=b.offsetHeight,ww=b.offsetWidth,ov=t.scrollHeight-t.clientHeight;if(ov>0&&pd)pd.style.height=Math.max(0,pd.offsetHeight-ov)+"px";b.style.minHeight=hh+"px";b.style.minWidth=Math.min(ww+10,t.clientWidth*0.72)+"px";b.innerHTML=pre;t.scrollTop=t.scrollHeight;
+  (function step1(){if(cur!==r)return;i++;b.innerHTML=pre+rich(s.slice(0,i).join(""));if(i<s.length){later(step1,step);return;}b.className=b.className.replace(" ty","");b.style.minWidth="";tone(880,0,0.25,0.15);rep.className="rep";idle();})();}
 function idle(){halt();later(function(){var i=$("ciI");if(i&&i.value){idle();return;}shut(false);},60000);}
 function seen(){var k=cur&&cur.k,o={};cur=null;if(k&&HUB.get(k)!==undefined){o[k]=null;HUB.put(o);}}
 function shut(ok){
@@ -87,7 +95,7 @@ window.openChat=function(){if(cur||up)return;halt();var l=talk();as=l.length&&l[
 var btn=document.createElement("button");btn.id="chatBtn";btn.style.display="none";$("palBtn").parentNode.appendChild(btn);
 btn.addEventListener("click",function(e){e.stopPropagation();openChat();});
 var bf="";function button(){var f=HUB.on?face("b","J","")+face("b","Q","")+'<span>Messages</span>':"";if(f===bf)return;bf=f;btn.innerHTML=f;btn.style.display=f?"flex":"none";}
-function next(){if(cur||!queue.length)return;var r=queue.shift();if(HUB.get(r.k)===undefined){next();return;}
+function next(){if(cur||!queue.length)return;var r=queue.shift();if(!r.loc&&HUB.get(r.k)===undefined){next();return;}if(r.loc&&(up||r.when<new Date())){next();return;}
   /* already in the room: it just types itself in */
   if(up){chatAgain();halt();cur=r;as=r.v.f==="J"?"Q":"J";mark();wake();whoosh();room(r);}else open(r);}
 function look(){
@@ -95,7 +103,15 @@ function look(){
   if(!l.length)return;keep(l[l.length-1].v.at);
   /* only fresh ones, and only when it won't get in the way */
   if(!clockOk()||night()||(window.wallBusy&&wallBusy()))return;
-  l=l.filter(function(r){return n-r.v.at<15*60000;});queue=queue.concat(l);next();}
+  l=l.filter(function(r){return n-r.v.at<15*60000&&!r.v.q;});queue=queue.concat(l);next();}
+/* an alert a little before each timed event today, once each */
+function soon(){var mins=window.hubSetting?hubSetting("headsUp"):0,t=new Date(),d=t.getFullYear()+"-"+pad2(t.getMonth()+1)+"-"+pad2(t.getDate()),done;
+  if(!mins||!HUB.on||HUB.dev!=="wall"||cur||up||!clockOk()||night()||(window.wallBusy&&wallBusy()))return;
+  try{done=JSON.parse(localStorage.getItem("wallHeads")||"{}");}catch(e){done={};}if(done.d!==d)done={d:d,k:[]};
+  var l=(EVENTS||[]).filter(function(e){return e.date===d&&/^\d\d:\d\d/.test(e.time||"");}).map(function(e){return {k:"ev:"+e.time+e.title,loc:1,title:""+e.title,when:new Date(t.getFullYear(),t.getMonth(),t.getDate(),+e.time.slice(0,2),+e.time.slice(3,5)),v:{f:"J",t:""}};})
+    .filter(function(r){var m=(r.when-t)/60000;return m>0&&m<=mins&&done.k.indexOf(r.k)<0;});
+  if(!l.length)return;done.k.push(l[0].k);try{localStorage.setItem("wallHeads",JSON.stringify(done));}catch(e){}queue.push(l[0]);next();}
+setInterval(soon,20000);
 el.addEventListener("click",function(e){var b=e.target,a=function(n){return b.getAttribute&&b.getAttribute(n);},x;e.stopPropagation();
   if((x=a("data-who1"))){if(!el.querySelector(".ty")){profile(x);idle();}}else if(a("data-ciback")){chatAgain();var tt=el.querySelector(".th");tt.scrollTop=tt.scrollHeight;idle();}else if((x=a("data-cia"))){as=x;mark();idle();}else if((x=a("data-ciq")))reply(x);else if(a("data-cis"))reply($("ciI").value);else if(a("data-cix"))shut(true);else if(up&&!el.querySelector(".ty"))idle();});
 el.addEventListener("keydown",function(e){if(e.target.id==="ciI"&&e.keyCode===13)reply(e.target.value);});
