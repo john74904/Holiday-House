@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday House — Wall Preview</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a0e13;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  #holder{position:relative;}
+  #bezel{position:absolute;inset:-14px;border-radius:26px;
+    background:linear-gradient(145deg,#e8e4db,#cfc9bd);
+    }
+  #stage{position:relative;width:800px;height:1422px;transform-origin:top left;}
+  #stage iframe{width:800px;height:1422px;border:0;display:block;background:#000;}
+  #cap{position:fixed;left:0;right:0;bottom:10px;text-align:center;color:#5a6676;
+    font-size:12px;letter-spacing:.5px;}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="holder"><div id="bezel"></div>
+  <div id="stage"><iframe id="dash" title="Holiday House dashboard"></iframe></div>
+</div></div>
+<div id="cap">Holiday House · wall preview · drag a photo or use ← → to change it</div>
+<script>
+  document.getElementById('dash').src='./index.html?v='+Date.now(); // always load the latest dashboard
+  var LW=800, LH=1422; // logical wall size (9:16)
+  function fit(){
+    var holder=document.getElementById('holder');
+    var stage=document.getElementById('stage');
+    var s=Math.min((window.innerWidth-48)/LW, (window.innerHeight-60)/LH);
+    if(s>1.3) s=1.3;
+    stage.style.transform='scale('+s+')';
+    holder.style.width=(LW*s)+'px';
+    holder.style.height=(LH*s)+'px';
+  }
+  fit(); window.addEventListener('resize', fit);
+  // while a clip plays, show how well this computer is keeping up
+  var cap=document.getElementById('cap'),plain=cap.textContent,hz=0,n=0,t0=0;
+  function beat(t){n++;if(t-t0>2000){hz=Math.round(n*1000/(t-t0));n=0;t0=t;}requestAnimationFrame(beat);}
+  function gpu(){try{var g=document.createElement('canvas').getContext('webgl'),x=g.getExtension('WEBGL_debug_renderer_info');return (x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'hidden').replace(/^ANGLE \(|\)$/g,'').slice(0,60);}catch(e){return 'none';}}
+  var card=gpu(),held=0;requestAnimationFrame(beat);
+  setInterval(function(){var w=document.getElementById('dash').contentWindow;
+    try{if(w.vidStats&&w.vid&&w.vid.className==='on'){cap.style.cssText='background:#0a0e13;color:#c9d3e0;font-size:14px;padding:6px 0;bottom:0';cap.textContent=w.vidStats()+' · screen '+hz+'/s · graphics: '+card;held=Date.now();}
+      else if(Date.now()-held>30000&&cap.textContent!==plain){cap.textContent=plain;cap.style.cssText='';}}catch(e){}},1000);
+  // arrow keys work even before the dashboard has been clicked
+  document.addEventListener('keydown',function(e){
+    if(e.keyCode!==37&&e.keyCode!==39)return;
+    var w=document.getElementById('dash').contentWindow;if(w&&w.swipePhoto){w.swipePhoto(e.keyCode===39?1:-1);w.swipedAt=0;}});
+</script>
+</body>
+</html>
