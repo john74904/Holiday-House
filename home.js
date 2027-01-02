@@ -1,11 +1,14 @@
 /* Where we live, our stops and our dates are kept in the private notebook, never in this public page.
    This puts them into the page once a screen has been let in. */
 window.HOME=(function(){
-  function fill(){var c=HUB.get("cfg:home");if(!c)return false;
-    CONFIG.lat=c.lat;CONFIG.lon=c.lon;CONFIG.cityLabel=c.city;
-    if(c.tz){CONFIG.timezone=c.tz;CONFIG.tz=c.tz;}
-    if(c.wed){CONFIG.weddingY=c.wed[0];CONFIG.weddingM=c.wed[1];CONFIG.weddingD=c.wed[2];CONFIG.wed=c.wed;}
-    CONFIG.transit.trains=c.trains||[];CONFIG.transit.buses=c.buses||[];return true;}
+  /* checked on the way in, so a tampered record can never turn into page code */
+  function txt(s){return String(s===undefined||s===null?"":s).replace(/[<>"`\\\u0000-\u001f]/g,"").slice(0,60);}
+  function list(l,k,t){return (Array.isArray(l)?l:[]).filter(function(x){return x&&/^\d{1,6}$/.test(String(x[k]));}).slice(0,10).map(function(x){var o={};o[k]=+x[k];o[t]=txt(x[t]);return o;});}
+  function fill(){var c=HUB.get("cfg:home");if(!c||typeof c!=="object")return false;
+    CONFIG.lat=isFinite(+c.lat)&&c.lat!==null?+c.lat:null;CONFIG.lon=+c.lon||0;CONFIG.cityLabel=txt(c.city);
+    if(/^[A-Za-z_\/+-]{3,40}$/.test(c.tz||"")){CONFIG.timezone=c.tz;CONFIG.tz=c.tz;}
+    if(Array.isArray(c.wed)&&c.wed.length===3&&c.wed.every(function(n){return typeof n==="number"&&isFinite(n);})){CONFIG.weddingY=c.wed[0];CONFIG.weddingM=c.wed[1];CONFIG.weddingD=c.wed[2];CONFIG.wed=c.wed;}
+    CONFIG.transit.trains=list(c.trains,"mapid","name");CONFIG.transit.buses=list(c.buses,"stpid","label");return true;}
   /* the learned bus routes don't need a fresh start */
   function sig(){var c=HUB.get("cfg:home");return c?JSON.stringify([c.lat,c.lon,c.city,c.tz,c.wed,c.trains,c.buses]):"";}
   var had=sig();fill();
